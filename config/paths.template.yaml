@@ -1,0 +1,66 @@
+# Everything that depends on the machine the pipeline runs on: where the input data is, where runs write, the software
+# environments, outside tools and the job scheduler. This is the only file with absolute paths.
+#
+# To set up a machine: copy this file to config/paths.yaml (ignored by Git) and replace every <...> value in the copy.
+# Leave a value as it is when the steps that need it will not be run (for example the comparison methods' tools).
+
+# Input data of a full run, read only (a run never writes here). Rebuilding the figures and the ledger from the tables
+# of the paper's Zenodo record needs none of them. The data step builds the training and test files from model_ready
+# and easysci; the deposited MuData files are those outputs. To rebuild only the figures and the ledger, leave every key
+# of this section as its placeholder: no step of that route opens these files (keep the keys, the runner reads them).
+data:
+  model_ready: "<folder of the TMS and AB model-ready AnnData files (expression and splicing)>"
+  atse_catalog: "<folder of the junction preprocessing (one ledger number: the cells of the pooled junction matrix)>"
+  easysci: "<folder of the EasySci build: per-nucleus counts, metacells and model-ready MuData files>"
+  easysci_allen_cell_type_mapping: "<EasySci cell type -> AB shared label table (.csv)>"
+  leafletfa_ab_catalog: "<LeafletFA's AB catalog (.tsv.gz): PSI per cluster and junction of the seed-0 AB fit>"
+  genome_annotation: "<GENCODE vM19 (mm10) annotation folder>"
+
+# The saved models a run starts from when it does not train them (config/saved_models.yaml): the unpacked model
+# archives of the paper's Zenodo record, one folder per saved name
+saved_models: "<folder of the unpacked saved models>"
+
+# Where runs write: <output_root>/<run id>/<pipeline step>/...
+output_root: "<folder where runs are written>"
+
+# Software environments, as the shell lines that set them up, e.g.
+# "source <conda>/etc/profile.d/conda.sh && conda activate splicevi-env" or "module load R/4.3.3".
+environments:
+  python: "<shell line that activates the SpliceVI environment>"
+  python_gpu: "<the same with a newer PyTorch, for newer GPUs (may equal python)>"
+  r_deseq2: "<shell line that makes R with DESeq2 available>"
+  r_leafcutter: "<shell line that makes R with LeafCutter available>"
+
+# Python interpreters of tools that need their own software stack (scripts start them directly).
+interpreters:
+  pdf_tools_python: "<python with PyMuPDF and Pillow, for placing the schematics>"
+  leafletfa_python: "<python of the LeafletFA environment (Python 3.10, PyTorch with CUDA, pyro 1.9.1, numpy 1.26.4)>"
+  scquint_python: "<python of the scQuint environment (Python 3.7, torch 1.6, scvi 0.5.0)>"
+  splicevi_newer_python: "<python with SpliceVI, numpy 2.4 and PyTorch 2.11 (the every-ATSE imputation's environment)>"
+
+# Outside tools, as source folders on this machine.
+tools:
+  leafcutter_ds: "<path of LeafCutter's scripts/leafcutter_ds.R>"
+  tuvi_trvi_source: "<src folder of the tuVI and TRVI code (the crecerelle package)>"
+  leafletfa_source: "<folder of the LeafletFA repository>"
+  splicevi_source: "<src folder of the SpliceVI package, put on the path of the interpreters that do not install it>"
+  leafletfa_fits: "<folder of the LeafletFA fits (leafletfa_fits.tar of the Zenodo record, unpacked)>"
+
+# Fonts installed on this machine: the four Arial .ttf files (regular, bold, italic, bold italic). The figures match the
+# paper's pixel for pixel only with Arial; without it they use Liberation Sans from the repository.
+fonts:
+  arial: []
+
+# Job scheduler. mode: slurm | local. local runs the jobs one after another on this machine (enough to rebuild the
+# figures and the ledger from the deposited tables); slurm needs the partitions below.
+scheduler:
+  mode: slurm
+  partitions:
+    cpu: "<CPU partition>"
+    gpu: "<GPU partition>"
+    large_memory: "<large-memory partition>"
+    io: "<partition with fast access to the data folders (may equal cpu)>"
+  # GPU nodes to avoid, per environment (SLURM node list, "" for none). A job that asks for a GPU type is sent to that
+  # type and only avoids the default list.
+  exclude_gpu_nodes: {python: "", python_gpu: "", default: ""}
+  large_memory_gb: 700         # jobs asking for more memory (GB) go to the large-memory partition

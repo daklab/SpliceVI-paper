@@ -1,0 +1,157 @@
+# The saved models a run starts from, when it does not train them (pipeline/run_paper.py --models saved).
+#
+# Each key is the model's name in the job files ({model:<key>}): the training group, its variant (held-out population
+# or PSI prior strength) and its replicate, as in config/settings.yaml training. folder is where the model sits in the
+# run, the layout the training scripts write (train/), and saved is the model's folder under paths.yaml saved_models:
+# for a reproduction elsewhere, the SpliceVI and scVI models are the unpacked archives of the paper's Zenodo record
+# (<saved>.tar). On the lab's cluster the folder holds links to the paper's model folders. The tuVI, TRVI and scQuint
+# checkpoints are not deposited yet. The job link_saved_models links each saved model into the run.
+
+models:
+  tms/1:
+    folder: train/tms/rep1
+    saved: splicevi_tms_rep1
+  tms/2:
+    folder: train/tms/rep2
+    saved: splicevi_tms_rep2
+  tms/3:
+    folder: train/tms/rep3
+    saved: splicevi_tms_rep3
+  allen/1:
+    folder: train/allen/rep1
+    saved: splicevi_ab_rep1
+  allen/2:
+    folder: train/allen/rep2
+    saved: splicevi_ab_rep2
+  allen/3:
+    folder: train/allen/rep3
+    saved: splicevi_ab_rep3
+  tms_raw_psi_input/1:
+    folder: train/tms_raw_psi_input/rep1
+    saved: splicevi_tms_raw_psi_input_rep1
+  tms_raw_psi_input/2:
+    folder: train/tms_raw_psi_input/rep2
+    saved: splicevi_tms_raw_psi_input_rep2
+  tms_raw_psi_input/3:
+    folder: train/tms_raw_psi_input/rep3
+    saved: splicevi_tms_raw_psi_input_rep3
+  allen_raw_psi_input/1:
+    folder: train/allen_raw_psi_input/rep1
+    saved: splicevi_ab_raw_psi_input_rep1
+  allen_raw_psi_input/2:
+    folder: train/allen_raw_psi_input/rep2
+    saved: splicevi_ab_raw_psi_input_rep2
+  allen_raw_psi_input/3:
+    folder: train/allen_raw_psi_input/rep3
+    saved: splicevi_ab_raw_psi_input_rep3
+  tms_without_held_out_population/spleenB/1:
+    folder: train/tms_without_held_out_population/spleenB/rep1
+    saved: splicevi_tms_without_spleen_b_cells_rep1
+  tms_without_held_out_population/spleenB/2:
+    folder: train/tms_without_held_out_population/spleenB/rep2
+    saved: splicevi_tms_without_spleen_b_cells_rep2
+  tms_without_held_out_population/spleenB/3:
+    folder: train/tms_without_held_out_population/spleenB/rep3
+    saved: splicevi_tms_without_spleen_b_cells_rep3
+  tms_without_held_out_population/heartEndo/1:
+    folder: train/tms_without_held_out_population/heartEndo/rep1
+    saved: splicevi_tms_without_heart_endothelial_cells_rep1
+  tms_without_held_out_population/heartEndo/2:
+    folder: train/tms_without_held_out_population/heartEndo/rep2
+    saved: splicevi_tms_without_heart_endothelial_cells_rep2
+  tms_without_held_out_population/heartEndo/3:
+    folder: train/tms_without_held_out_population/heartEndo/rep3
+    saved: splicevi_tms_without_heart_endothelial_cells_rep3
+  tms_without_held_out_population/diaphMuscle/1:
+    folder: train/tms_without_held_out_population/diaphMuscle/rep1
+    saved: splicevi_tms_without_diaphragm_skeletal_muscle_cells_rep1
+  tms_without_held_out_population/diaphMuscle/2:
+    folder: train/tms_without_held_out_population/diaphMuscle/rep2
+    saved: splicevi_tms_without_diaphragm_skeletal_muscle_cells_rep2
+  tms_without_held_out_population/diaphMuscle/3:
+    folder: train/tms_without_held_out_population/diaphMuscle/rep3
+    saved: splicevi_tms_without_diaphragm_skeletal_muscle_cells_rep3
+  tms_without_held_out_population/tongueKera/1:
+    folder: train/tms_without_held_out_population/tongueKera/rep1
+    saved: splicevi_tms_without_tongue_keratinocytes_rep1
+  tms_without_held_out_population/tongueKera/2:
+    folder: train/tms_without_held_out_population/tongueKera/rep2
+    saved: splicevi_tms_without_tongue_keratinocytes_rep2
+  tms_without_held_out_population/tongueKera/3:
+    folder: train/tms_without_held_out_population/tongueKera/rep3
+    saved: splicevi_tms_without_tongue_keratinocytes_rep3
+  tms_psi_prior/0.02/1:
+    folder: train/tms_psi_prior/0.02/rep1
+    saved: splicevi_tms_psi_prior_0.02_rep1
+  tms_psi_prior/0.05/1:
+    folder: train/tms_psi_prior/0.05/rep1
+    saved: splicevi_tms_psi_prior_0.05_rep1
+  tms_psi_prior/0.1/1:
+    folder: train/tms_psi_prior/0.1/rep1
+    saved: splicevi_tms_psi_prior_0.1_rep1
+  allen_psi_prior/0.02/1:
+    folder: train/allen_psi_prior/0.02/rep1
+    saved: splicevi_ab_psi_prior_0.02_rep1
+  allen_psi_prior/0.05/1:
+    folder: train/allen_psi_prior/0.05/rep1
+    saved: splicevi_ab_psi_prior_0.05_rep1
+  allen_psi_prior/0.1/1:
+    folder: train/allen_psi_prior/0.1/rep1
+    saved: splicevi_ab_psi_prior_0.1_rep1
+  downsampled_allen/1:
+    folder: train/downsampled_allen/rep1
+    saved: splicevi_ab_metacells_downsampled
+  downsampled_allen_psi_prior/1:
+    folder: train/downsampled_allen_psi_prior/rep1
+    saved: splicevi_ab_metacells_downsampled_psi_prior_0.1
+  downsampled_allen_full_depth/1:
+    folder: train/downsampled_allen_full_depth/rep1
+    saved: splicevi_ab_metacells_full_depth
+  joint_allen_easysci/1:
+    folder: train/joint_allen_easysci/rep1
+    saved: splicevi_joint_ab_easysci
+  easysci_only/1:
+    folder: train/easysci_only/rep1
+    saved: splicevi_easysci_only
+  transfer_finetuned_decoders/1:
+    folder: train/transfer_finetuned_decoders
+    saved: splicevi_easysci_transfer_finetuned_decoders
+  transfer_finetuned_encoders/1:
+    folder: train/transfer_finetuned_encoders
+    saved: splicevi_easysci_transfer_finetuned_encoders
+  scvi_tms/1:
+    folder: train/scvi_tms/rep1
+    saved: scvi_tms_seeded
+  scvi_tms_figure1/1:
+    folder: train/scvi_tms_figure1/rep1
+    saved: scvi_tms_rep1
+  scvi_tms_figure1/2:
+    folder: train/scvi_tms_figure1/rep2
+    saved: scvi_tms_rep2
+  scvi_tms_figure1/3:
+    folder: train/scvi_tms_figure1/rep3
+    saved: scvi_tms_rep3
+  scvi_allen/1:
+    folder: train/scvi_allen/rep1
+    saved: scvi_ab_rep1
+  scvi_allen/2:
+    folder: train/scvi_allen/rep2
+    saved: scvi_ab_rep2
+  scvi_allen/3:
+    folder: train/scvi_allen/rep3
+    saved: scvi_ab_rep3
+  tuvi/TMS:
+    folder: train/tuvi/TMS
+    saved: tuvi_TMS
+  tuvi/AB:
+    folder: train/tuvi/AB
+    saved: tuvi_AB
+  trvi/TMS:
+    folder: train/trvi/TMS
+    saved: trvi_TMS
+  trvi/AB:
+    folder: train/trvi/AB
+    saved: trvi_AB
+  scquint:
+    folder: train/scquint
+    saved: scquint

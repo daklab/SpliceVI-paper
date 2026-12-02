@@ -1,0 +1,103 @@
+# Jobs of evaluate splicing coverage (pipeline/catalog.py describes the fields)
+
+- name: observed_counts__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  command: python evaluate/splicing_coverage/observed_atses.py counts --dataset {dataset} --mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/splicing_coverage/tables
+  cpus: 2
+  memory_gb: 24
+  time: '1:00:00'
+  cpu: '{setting:evaluation.splicing_coverage.cpu.counts.{dataset}}'
+  environments:
+  - python
+  threads: 1
+- name: observed_detect__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  command: python evaluate/splicing_coverage/observed_atses.py detect --dataset {dataset} --mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/splicing_coverage/tables
+  cpus: 2
+  memory_gb: 4
+  time: 0:15:00
+  cpu: '{setting:evaluation.splicing_coverage.cpu.detect.{dataset}}'
+  environments:
+  - python
+  threads: 1
+- name: effective_counts_measured__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  command: python evaluate/splicing_coverage/effective_counts_measured.py --dataset {dataset} --mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/splicing_coverage/tables
+  cpus: 16
+  memory_gb: 39
+  time: '6:00:00'
+  cpu: '{setting:evaluation.splicing_coverage.cpu.measured.{dataset}}'
+  environments:
+  - python
+  threads: 1
+- name: effective_counts_model__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  command: python evaluate/splicing_coverage/effective_counts_model.py --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --model_dir {model:{folder}/1} --out_dir {run}/evaluate/splicing_coverage/tables
+  cpus: 4
+  memory_gb: 34
+  time: '1:00:00'
+  cpu: '{setting:evaluation.splicing_coverage.cpu.model.{dataset}}'
+  environments:
+  - python
+  threads: 1
+- name: observed_easysci
+  step: evaluate
+  needs:
+  - build_easysci_all_nuclei
+  command: python evaluate/splicing_coverage/observed_atses.py easysci --mdata {run}/data/easysci/easysci_v2_mdata_1000_2026-10-24.h5mu
+    --out_dir {run}/evaluate/splicing_coverage/tables
+  cpus: 2
+  memory_gb: 48
+  time: '1:00:00'
+  cpu: io
+  environments:
+  - python
+  threads: 1
+- name: coverage_tables
+  step: evaluate
+  needs:
+  - effective_counts_measured
+  - effective_counts_model
+  - observed_counts
+  - observed_detect
+  - observed_easysci
+  command: python evaluate/splicing_coverage/coverage_tables.py --coverage_dir {run}/evaluate/splicing_coverage/tables
+  cpus: 1
+  memory_gb: 5
+  time: 0:15:00
+  cpu: '{setting:evaluation.splicing_coverage.cpu.tables}'
+  environments:
+  - python
+  threads: 1

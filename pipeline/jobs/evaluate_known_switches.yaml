@@ -1,0 +1,77 @@
+# Jobs of evaluate known switches (pipeline/catalog.py describes the fields)
+
+- name: score_switches__{rep}
+  step: evaluate
+  for:
+    rep:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - build_allen
+  command: python evaluate/known_switches/score_switches.py --model_dir {model:allen/{rep}} --replicate {rep} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/known_switches/switches
+  cpus: 8
+  memory_gb: 47
+  time: '2:00:00'
+  cpu: '{setting:evaluation.known_switches.cpu.score.{rep}}'
+  environments:
+  - python
+  threads: 8
+- name: score_all_junctions
+  step: evaluate
+  needs:
+  - score_switches
+  command: python evaluate/known_switches/score_all_junctions.py --model_dir {model:allen/1} --replicate 1 --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/known_switches/switches --switch_dir {run}/evaluate/known_switches/switches
+  cpus: 4
+  memory_gb: 47
+  time: '1:30:00'
+  cpu: '{setting:evaluation.known_switches.cpu.all_junctions.1}'
+  environments:
+  - python
+  threads: 4
+- name: switch_summaries
+  step: evaluate
+  needs:
+  - score_switches
+  command: python evaluate/known_switches/switch_summaries.py --switch_dir {run}/evaluate/known_switches/switches --out_dir
+    {run}/evaluate/known_switches/switches
+  cpus: 2
+  memory_gb: 1
+  time: 0:15:00
+  cpu: v3
+  environments:
+  - python
+- name: every_atse_decode__{rep}
+  step: evaluate
+  for:
+    rep:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - build_allen
+  command: PYTHONPATH=$PYTHONPATH:{paths.tools.splicevi_source} {paths.interpreters.splicevi_newer_python} evaluate/known_switches/score_every_atse.py
+    decode --model_dir {model:allen/{rep}} --replicate {rep} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/known_switches/every_atse
+  cpus: 4
+  memory_gb: 67
+  time: '5:00:00'
+  cpu: '{setting:evaluation.known_switches.every_atse.cpu.decode.{rep}}'
+  environments: []
+- name: every_atse_score
+  step: evaluate
+  needs:
+  - every_atse_decode
+  - score_switches
+  command: '{paths.interpreters.splicevi_newer_python} evaluate/known_switches/score_every_atse.py score --switch_dir {run}/evaluate/known_switches/switches
+    --out_dir {run}/evaluate/known_switches/every_atse'
+  cpus: 4
+  memory_gb: 8
+  time: 0:30:00
+  cpu: '{setting:evaluation.known_switches.every_atse.cpu.score}'
+  environments: []

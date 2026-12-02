@@ -1,0 +1,92 @@
+# Jobs of evaluate pseudobulk (pipeline/catalog.py describes the fields)
+
+- name: pseudobulk_downsampled_thinned
+  step: evaluate
+  needs:
+  - build_downsampled_mudata
+  command: python evaluate/pseudobulk/build_pseudobulk.py --mdata {run}/data/downsampled_allen/mdata/thinned.h5mu --out_dir
+    {run}/evaluate/downsampled_allen/pseudobulk_thinned --min_nuclei 2 && python evaluate/pseudobulk/build_cell_type_pairs.py
+    --pseudobulk_dir {run}/evaluate/downsampled_allen/pseudobulk_thinned --out_dir {run}/evaluate/downsampled_allen/pairs_thinned
+    --cell_types Excitatory_neurons Inhibitory_neurons DG_neurons CA_SUB_neurons Astrocytes Oligodendrocytes Microglia Endothelial_cells
+    Pericytes VLMC && $(python -m common.config get paths.environments.r_deseq2) && Rscript evaluate/pseudobulk/run_deseq2.R
+    {run}/evaluate/downsampled_allen/pairs_thinned
+  cpus: 2
+  memory_gb: 18                # the 11.5 GB downsampled MuData (the full-depth one, 24.5 GB, peaked at 24 GB)
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+  - r_deseq2
+- name: pseudobulk_downsampled_full
+  step: evaluate
+  needs:
+  - build_downsampled_mudata
+  command: python evaluate/pseudobulk/build_pseudobulk.py --mdata {run}/data/downsampled_allen/mdata/full.h5mu --out_dir {run}/evaluate/downsampled_allen/pseudobulk_full
+    --min_nuclei 2 && python evaluate/pseudobulk/build_cell_type_pairs.py --pseudobulk_dir {run}/evaluate/downsampled_allen/pseudobulk_full
+    --out_dir {run}/evaluate/downsampled_allen/pairs_full --cell_types Excitatory_neurons Inhibitory_neurons DG_neurons CA_SUB_neurons
+    Astrocytes Oligodendrocytes Microglia Endothelial_cells Pericytes VLMC && $(python -m common.config get paths.environments.r_deseq2)
+    && Rscript evaluate/pseudobulk/run_deseq2.R {run}/evaluate/downsampled_allen/pairs_full
+  cpus: 2
+  memory_gb: 29
+  time: '3:00:00'
+  cpu: v6
+  environments:
+  - python
+  - r_deseq2
+- name: leafcutter_downsampled_thinned
+  step: evaluate
+  needs:
+  - pseudobulk_downsampled_thinned
+  command: SLURM_CPUS_PER_TASK=4 bash evaluate/pseudobulk/run_leafcutter.sh {run}/evaluate/downsampled_allen/pairs_thinned
+  cpus: 4
+  memory_gb: 2
+  time: '1:30:00'
+  cpu: v4
+  environments:
+  - python                 # run_leafcutter.sh loads R itself after reading the config (R's module shadows python)
+- name: leafcutter_downsampled_full__{cell_type}
+  step: evaluate
+  for:
+    cell_type: '{setting:evaluation.splicevi_de_ds.cell_types.downsampled_allen}'
+  needs:
+  - pseudobulk_downsampled_full
+  command: SLURM_CPUS_PER_TASK=4 bash evaluate/pseudobulk/run_leafcutter.sh {run}/evaluate/downsampled_allen/pairs_full '{cell_type}__vs__*'
+  cpus: 4
+  memory_gb: 2
+  time: '1:00:00'
+  environments:
+  - python                 # run_leafcutter.sh loads R itself after reading the config (R's module shadows python)
+- name: pseudobulk_easysci_training
+  step: evaluate
+  needs:
+  - build_easysci_training_nuclei
+  command: python evaluate/pseudobulk/build_pseudobulk.py --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --out_dir {run}/evaluate/easysci/pseudobulk_train_all --min_nuclei 20 && python evaluate/pseudobulk/build_cell_type_pairs.py
+    --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train_all --out_dir {run}/evaluate/easysci/pseudobulk_train --cell_types
+    Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
+    Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia && $(python -m common.config get paths.environments.r_deseq2)
+    && Rscript evaluate/pseudobulk/run_deseq2.R {run}/evaluate/easysci/pseudobulk_train && module purge && SLURM_CPUS_PER_TASK=4
+    bash evaluate/pseudobulk/run_leafcutter.sh {run}/evaluate/easysci/pseudobulk_train
+  cpus: 4
+  memory_gb: 27
+  time: '4:00:00'
+  cpu: v4
+  environments:
+  - python
+- name: pseudobulk_easysci_unseen
+  step: evaluate
+  needs:
+  - build_easysci_unseen_nuclei
+  command: python evaluate/pseudobulk/build_pseudobulk.py --mdata {run}/data/easysci/easysci_v2_mdata_heldout20_1000_2026-10-24.h5mu
+    --out_dir {run}/evaluate/easysci/pseudobulk_valid_all --min_nuclei 20 && python evaluate/pseudobulk/build_cell_type_pairs.py
+    --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid_all --out_dir {run}/evaluate/easysci/pseudobulk_valid --cell_types
+    Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
+    Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia && $(python -m common.config get paths.environments.r_deseq2)
+    && Rscript evaluate/pseudobulk/run_deseq2.R {run}/evaluate/easysci/pseudobulk_valid && module purge && SLURM_CPUS_PER_TASK=4
+    bash evaluate/pseudobulk/run_leafcutter.sh {run}/evaluate/easysci/pseudobulk_valid
+  cpus: 4
+  memory_gb: 24
+  time: '4:00:00'
+  cpu: v4
+  environments:
+  - python

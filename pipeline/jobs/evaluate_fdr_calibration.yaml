@@ -1,0 +1,105 @@
+# Jobs of evaluate fdr calibration (pipeline/catalog.py describes the fields)
+
+- name: calibration_junctions
+  step: evaluate
+  needs:
+  - dsde_downsampled_allen__decoder_and_posterior_mean
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - dsde_transfer_finetuned_decoders__decoder_and_posterior_mean
+  - dsde_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - pseudobulk_downsampled_full
+  - pseudobulk_easysci_unseen
+  - score_ds_by_read_support
+  command: python evaluate/fdr_calibration/calibration_tables.py junctions --splicevi_de_ds_dir {run}/evaluate/splicevi_de_ds
+    --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full --figure_tables_dir {run}/evaluate/downsampled_allen/paper_tables
+    --downsampled_mdata {run}/data/downsampled_allen/mdata/thinned.h5mu --unseen_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid
+    --easysci_mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/fdr_calibration/tables
+  cpus: 1
+  memory_gb: 1
+  time: 0:15:00
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python
+- name: calibration_subsets
+  step: evaluate
+  needs:
+  - calibration_junctions
+  - figure4_tables
+  command: python evaluate/fdr_calibration/calibration_tables.py subsets --cell_type_groups {run}/evaluate/easysci/figure4_tables/cell_type_groups.tsv
+    --out_dir {run}/evaluate/fdr_calibration/tables
+  cpus: 1
+  memory_gb: 8
+  time: 0:15:00
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python
+- name: fdr_null_splits_ab_donor_balanced
+  step: evaluate
+  needs:
+  - build_downsampled_mudata
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  command: python evaluate/fdr_calibration/null_splits.py splits --model ab --model_dir {model:downsampled_allen/1} --mdata
+    {run}/data/downsampled_allen/mdata/thinned.h5mu --cell_types Excitatory_neurons Inhibitory_neurons DG_neurons Astrocytes
+    Microglia --split_kind donor_balanced --out_dir {run}/evaluate/fdr_calibration/null_splits --check --reference_run {run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample
+  cpus: 4
+  memory_gb: 26
+  time: '4:00:00'
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python_gpu
+- name: fdr_null_splits_ab_mouse
+  step: evaluate
+  needs:
+  - build_downsampled_mudata
+  command: python evaluate/fdr_calibration/null_splits.py splits --model ab --model_dir {model:downsampled_allen/1} --mdata
+    {run}/data/downsampled_allen/mdata/thinned.h5mu --cell_types Excitatory_neurons Inhibitory_neurons DG_neurons Astrocytes
+    Microglia --split_kind mouse --out_dir {run}/evaluate/fdr_calibration/null_splits
+  cpus: 4
+  memory_gb: 26
+  time: '4:00:00'
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python_gpu
+- name: fdr_null_splits_easysci_donor_balanced
+  step: evaluate
+  needs:
+  - build_easysci_training_nuclei
+  - dsde_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  command: python evaluate/fdr_calibration/null_splits.py splits --model easysci --model_dir {model:transfer_finetuned_decoders/1}
+    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --cell_types Cortical_projection_neurons Oligodendrocytes
+    Astrocytes Microglia Purkinje_neurons --split_kind donor_balanced --out_dir {run}/evaluate/fdr_calibration/null_splits
+    --check --reference_run {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+  cpus: 4
+  memory_gb: 39
+  time: '4:00:00'
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python_gpu
+- name: fdr_null_splits_easysci_mouse
+  step: evaluate
+  needs:
+  - build_easysci_training_nuclei
+  command: python evaluate/fdr_calibration/null_splits.py splits --model easysci --model_dir {model:transfer_finetuned_decoders/1}
+    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --cell_types Cortical_projection_neurons Oligodendrocytes
+    Astrocytes Microglia Purkinje_neurons --split_kind mouse --out_dir {run}/evaluate/fdr_calibration/null_splits
+  cpus: 4
+  memory_gb: 38
+  time: '4:00:00'
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python_gpu
+- name: fdr_null_summary
+  step: evaluate
+  needs:
+  - fdr_null_splits_ab_donor_balanced
+  - fdr_null_splits_ab_mouse
+  - fdr_null_splits_easysci_donor_balanced
+  - fdr_null_splits_easysci_mouse
+  command: python evaluate/fdr_calibration/null_splits.py summarize --out_dir {run}/evaluate/fdr_calibration/null_splits
+  cpus: 1
+  memory_gb: 8
+  time: 0:15:00
+  cpu: '{setting:evaluation.fdr_calibration.cpu}'
+  environments:
+  - python

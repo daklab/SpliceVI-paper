@@ -1,0 +1,183 @@
+# Jobs of the train step, used instead of link_saved_models with run_paper.py --models train. Each job writes its model
+# where the evaluation jobs read it (config/saved_models.yaml) and lists it under provides. The TMS scVI models of
+# Figure 1 are the seeded TMS scVI replicates here (the paper's were trained without a seed, train/README.md). The tuVI,
+# TRVI and scQuint checkpoints are linked from the saved models until their training scripts are added.
+
+- name: train_splicevi__{group}__{replicate}
+  step: train
+  for:
+    group|data_job:
+    - tms|build_tms
+    - allen|build_allen
+    - tms_raw_psi_input|build_tms
+    - allen_raw_psi_input|build_allen
+    replicate:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - '{data_job}'
+  provides:
+  - '{group}/{replicate}'
+  command: python train/train_splicevi_group.py --group {group} --replicate {replicate} --run_id {run_id}
+  cpus: 4
+  memory_gb: 64
+  time: '8:00:00'
+  gpu: true
+  environments:
+  - python
+- name: train_splicevi__tms_without_held_out_population__{key}__{replicate}
+  step: train
+  for:
+    key:
+    - spleenB
+    - heartEndo
+    - diaphMuscle
+    - tongueKera
+    replicate:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - remove_cell_population__{key}
+  provides:
+  - tms_without_held_out_population/{key}/{replicate}
+  command: python train/train_splicevi_group.py --group tms_without_held_out_population --variant {key} --replicate {replicate}
+    --run_id {run_id}
+  cpus: 4
+  memory_gb: 64
+  time: '8:00:00'
+  gpu: true
+  environments:
+  - python
+- name: train_splicevi__{group}__{kappa}
+  step: train
+  for:
+    group|data_job:
+    - tms_psi_prior|build_tms
+    - allen_psi_prior|build_allen
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+  needs:
+  - '{data_job}'
+  provides:
+  - '{group}/{kappa}/1'
+  command: python train/train_splicevi_group.py --group {group} --variant {kappa} --replicate 1 --run_id {run_id}
+  cpus: 4
+  memory_gb: 64
+  time: '8:00:00'
+  gpu: true
+  environments:
+  - python
+- name: train_splicevi__{group}
+  step: train
+  for:
+    group|data_job:
+    - downsampled_allen|build_downsampled_mudata
+    - downsampled_allen_psi_prior|build_downsampled_mudata
+    - downsampled_allen_full_depth|build_downsampled_mudata
+    - joint_allen_easysci|build_joint_allen_easysci
+    - easysci_only|build_joint_allen_easysci
+  needs:
+  - '{data_job}'
+  provides:
+  - '{group}/1'
+  command: python train/train_splicevi_group.py --group {group} --replicate 1 --run_id {run_id}
+  cpus: 2
+  memory_gb:
+    by: group
+    downsampled_allen: 40
+    downsampled_allen_psi_prior: 40
+    downsampled_allen_full_depth: 40
+    joint_allen_easysci: 60
+    easysci_only: 40
+  time: '8:00:00'
+  gpu: true
+  gpu_type: b6k
+  environments:
+  - python_gpu
+- name: train_transfer_finetuned_decoders
+  step: train
+  needs:
+  - train_splicevi__allen__1
+  - make_replay_subset
+  provides:
+  - transfer_finetuned_decoders/1
+  command: python train/train_transfer.py --model finetuned_decoders --run_id {run_id}
+  cpus: 2
+  memory_gb: 60
+  time: '10:00:00'
+  gpu: true
+  gpu_type: b6k
+  environments:
+  - python_gpu
+- name: train_transfer_finetuned_encoders
+  step: train
+  needs:
+  - train_splicevi__allen__1
+  - build_easysci_training_nuclei
+  provides:
+  - transfer_finetuned_encoders/1
+  command: python train/train_transfer.py --model finetuned_encoders --run_id {run_id}
+  cpus: 2
+  memory_gb: 64
+  time: '4:00:00'
+  gpu: true
+  gpu_type: b6k
+  environments:
+  - python_gpu
+- name: train_scvi__{atlas}__{replicate}
+  step: train
+  for:
+    atlas|data_job|key:
+    - tms|build_tms|scvi_tms
+    - allen|build_allen|scvi_allen
+    replicate:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - '{data_job}'
+  provides:
+  - '{key}/{replicate}'
+  command: python train/train_scvi.py --atlas {atlas} --replicate {replicate} --run_id {run_id}
+  cpus: 4
+  memory_gb: 64
+  time: '2:00:00'
+  gpu: true
+  environments:
+  - python
+- name: link_scvi_tms_figure1__{replicate}
+  step: train
+  for:
+    replicate:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - train_scvi__tms__{replicate}
+  provides:
+  - scvi_tms_figure1/{replicate}
+  command: mkdir -p {run}/train/scvi_tms_figure1 && ln -sfn {run}/train/scvi_tms/rep{replicate} {run}/train/scvi_tms_figure1/rep{replicate}
+  cpus: 1
+  memory_gb: 1
+  time: 0:05:00
+  environments: []
+- name: link_baseline_checkpoints
+  step: train
+  provides:
+  - scquint
+  - trvi/AB
+  - trvi/TMS
+  - tuvi/AB
+  - tuvi/TMS
+  command: mkdir -p {run}/train && ln -sfn {paths.saved_models}/scquint {run}/train/scquint && mkdir -p {run}/train/trvi &&
+    ln -sfn {paths.saved_models}/trvi_AB {run}/train/trvi/AB && mkdir -p {run}/train/trvi && ln -sfn {paths.saved_models}/trvi_TMS
+    {run}/train/trvi/TMS && mkdir -p {run}/train/tuvi && ln -sfn {paths.saved_models}/tuvi_AB {run}/train/tuvi/AB && mkdir
+    -p {run}/train/tuvi && ln -sfn {paths.saved_models}/tuvi_TMS {run}/train/tuvi/TMS
+  cpus: 1
+  memory_gb: 1
+  time: 0:05:00
+  environments: []

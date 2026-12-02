@@ -1,0 +1,217 @@
+# Jobs of data (pipeline/catalog.py describes the fields)
+
+- name: build_tms
+  step: data
+  command: python data/build_mudata.py --splicing {paths.data.model_ready}/splice_adata_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5ad
+    --expression {paths.data.model_ready}/ge_adata_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5ad --output {run}/data/tms/TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --dataset_filter tabula_muris_senis --split
+  cpus: 1
+  memory_gb: 175
+  time: '1:00:00'
+  environments:
+  - python
+- name: build_allen
+  step: data
+  command: python data/build_mudata.py --splicing {paths.data.model_ready}/splice_adata_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5ad
+    --expression {paths.data.model_ready}/ge_adata_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5ad --output {run}/data/allen/AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --dataset_filter allen_brain --split
+  cpus: 1
+  memory_gb: 187
+  time: '1:00:00'
+  environments:
+  - python
+- name: build_easysci_training_nuclei
+  step: data
+  command: python data/build_mudata.py --splicing {paths.data.easysci}/model_ready/easysci_v2_splice_model_ready_in80_1000_2026-10-24.h5ad
+    --expression {paths.data.easysci}/model_ready/easysci_v2_ge_model_ready_in80_1000_2026-10-24.h5ad --output {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  cpus: 2
+  memory_gb: 64
+  time: '1:00:00'
+  environments:
+  - python
+- name: build_easysci_unseen_nuclei
+  step: data
+  command: python data/build_mudata.py --splicing {paths.data.easysci}/model_ready/easysci_v2_splice_model_ready_heldout20_1000_2026-10-24.h5ad
+    --expression {paths.data.easysci}/model_ready/easysci_v2_ge_model_ready_heldout20_1000_2026-10-24.h5ad --output {run}/data/easysci/easysci_v2_mdata_heldout20_1000_2026-10-24.h5mu
+  cpus: 2
+  memory_gb: 64
+  time: '1:00:00'
+  environments:
+  - python
+- name: build_easysci_all_nuclei
+  step: data
+  command: python data/build_mudata.py --splicing {paths.data.easysci}/model_ready/easysci_v2_splice_model_ready_1000_2026-10-24.h5ad
+    --expression {paths.data.easysci}/model_ready/easysci_v2_ge_model_ready_1000_2026-10-24.h5ad --output {run}/data/easysci/easysci_v2_mdata_1000_2026-10-24.h5mu
+  cpus: 2
+  memory_gb: 64
+  time: '1:00:00'
+  environments:
+  - python
+- name: downsample_allen
+  step: data
+  needs:
+  - build_allen
+  - build_easysci_training_nuclei
+  command: python data/downsample_allen.py --out_dir {run}/data/downsampled_allen/sim --allen_files {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --easysci_mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --cell_type_mapping {paths.data.easysci_allen_cell_type_mapping}
+  cpus: 4
+  memory_gb: 36
+  time: '2:00:00'                         # 4-6 min measured; reading the 72 GB AB files can take much longer when the file system is busy
+  cpu: '{setting:downsampling.cpu_constraint}'
+  environments:
+  - python
+- name: build_downsampled_mudata__{depth}
+  step: data
+  for:
+    depth:
+    - thinned
+    - full
+  needs:
+  - downsample_allen
+  command: python data/build_mudata.py --splicing {run}/data/downsampled_allen/sim/{depth}_splice.h5ad --expression {run}/data/downsampled_allen/sim/{depth}_ge.h5ad
+    --output {run}/data/downsampled_allen/mdata/{depth}.h5mu
+  cpus: 2
+  memory_gb:
+    by: depth
+    thinned: 26
+    full: 48
+  time: '1:00:00'
+  environments:
+  - python
+- name: remove_cell_population__{key}
+  step: data
+  for:
+    key:
+    - spleenB
+    - heartEndo
+    - diaphMuscle
+    - tongueKera
+  needs:
+  - build_tms
+  command: python data/remove_cell_population.py --input {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --output {run}/data/held_out/{key}.h5mu --population "{setting:evaluation.held_out_populations.populations.{key}.population}"
+  cpus: 4
+  memory_gb: 146
+  time: '1:00:00'
+  environments:
+  - python
+- name: make_content_only_tms
+  step: data
+  needs:
+  - build_tms
+  command: python data/make_content_only_test.py --input {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --output {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --seed 20260926
+  cpus: 4
+  memory_gb: 33
+  time: '1:00:00'
+  environments:
+  - python
+- name: make_content_only_allen
+  step: data
+  needs:
+  - build_allen
+  command: python data/make_content_only_test.py --input {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --output {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --seed 20260926
+  cpus: 4
+  memory_gb: 34
+  time: '1:00:00'
+  environments:
+  - python
+- name: make_replay_subset
+  step: data
+  needs:
+  - build_allen
+  command: python data/make_replay_subset.py --input {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --output {run}/data/replay/allen_train_20k.h5mu --n_cells 20000 --seed 20261134
+  cpus: 4
+  memory_gb: 25
+  time: '1:00:00'
+  environments:
+  - python
+- name: select_planted_atses__{dataset}
+  step: data
+  for:
+    dataset|folder|split:
+    - TMS|tms|train_70_30
+    - AB|allen|test_30_70
+  needs:
+  - build_tms
+  - build_allen
+  command: python data/select_planted_atses.py --selection_mdata {run}/data/{folder}/{split}_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --population_mdata {run}/data/{folder}/{split}_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --output {run}/data/planted_atses/planted_atses_{dataset}.csv
+  cpus: 1
+  memory_gb: 8
+  time: '1:00:00'
+  cpu: '{setting:data.planted_atses.cpu_constraint}'
+  environments:
+  - python
+- name: make_tuvi_trvi_inputs__{dataset}
+  step: data
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_tms
+  - build_allen
+  command: python data/make_tuvi_trvi_inputs.py --dataset {dataset} --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/data/tuvi_trvi_inputs/{dataset}
+  cpus: 4
+  memory_gb: 12
+  time: '1:00:00'
+  cpu: '{setting:data.tuvi_trvi_inputs.cpu_constraint.{dataset}}'
+  environments:
+  - python
+- name: build_joint_allen_easysci
+  step: data
+  needs:
+  - build_allen
+  - build_easysci_training_nuclei
+  command: python data/build_joint_allen_easysci.py --allen {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --easysci {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --output {run}/data/joint_allen_easysci/joint_allen_easysci.h5mu
+    --easysci_only_output {run}/data/joint_allen_easysci/easysci_only.h5mu
+  cpus: 2
+  memory_gb: 160
+  time: '1:00:00'
+  environments:
+  - python
+- name: summarize_ledger_inputs_data
+  step: data
+  needs:
+  - build_allen
+  - build_tms
+  command: python ledger/summarize_inputs.py --run_id {run_id} --part data --model_folders {model:tms/1} {model:allen/1}
+    {model:transfer_finetuned_decoders/1}
+  cpus: 1
+  memory_gb: 2
+  time: '1:00:00'                         # 13-48 s and 1.2 GB measured on the paper's files
+  environments:
+  - python
+- name: summarize_ledger_inputs_downsampled_allen
+  step: data
+  needs:
+  - downsample_allen
+  command: python ledger/summarize_inputs.py --run_id {run_id} --part downsampled_allen --model_folders
+    {model:downsampled_allen/1}
+  cpus: 1
+  memory_gb: 2
+  time: '1:00:00'                         # 13-48 s and 1.2 GB measured on the paper's files
+  environments:
+  - python
+- name: summarize_ledger_inputs_easysci
+  step: data
+  needs:
+  - build_allen
+  - make_replay_subset
+  command: python ledger/summarize_inputs.py --run_id {run_id} --part easysci --model_folders
+    {model:transfer_finetuned_decoders/1} {model:transfer_finetuned_encoders/1}
+  cpus: 1
+  memory_gb: 2
+  time: '1:00:00'                         # 13-48 s and 1.2 GB measured on the paper's files
+  environments:
+  - python

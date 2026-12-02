@@ -1,0 +1,1060 @@
+# Analysis settings of the paper: replicates and seeds, model and training settings, thresholds, downsampling and the
+# cell-type pairs tested. No paths: input data locations are in config/paths.yaml, and every file a step reads that an
+# earlier step wrote is found inside the run's output folder.
+#
+# Each pipeline step adds its section here when it is moved onto this branch.
+#
+# CPU types (keys cpu and cpu_constraint). Numerical libraries take different code paths on CPUs with and without
+# AVX-512 instructions, so most steps give the paper's outputs exactly only on the CPU type the paper's job used, and
+# elsewhere differ in the last digits. These keys name that CPU type, as a SLURM feature of the lab's cluster, so a
+# rerun can be compared with the paper exactly: v3 Intel Xeon E5-2697 v3, v4 Intel Xeon E5-2690 v4 (both without
+# AVX-512), v5 Intel Xeon Gold 6226R, v6 AMD EPYC 9254 (both with AVX-512). The value io is not a feature but the io
+# partition (scheduler.partitions), whose AMD EPYC nodes the job is then sent to.
+# Leave a key empty to run anywhere. Four steps differ by more than rounding on other hardware (README.md, "Hardware
+# and exact reproduction"): the AB downsampling, the planted-change ATSEs, the tuVI / TRVI inputs and the UMAPs.
+
+# Thresholds used throughout the paper.
+differential_testing:
+  fdr: 0.05                 # posterior expected false discovery rate of DS junctions and DE genes
+  reported_fdr_levels: [0.05, 0.1, 0.2]   # the levels the evaluation tables report
+  delta_psi: 0.1            # minimum |ΔPSI| for a DS junction
+  delta_log2_fold_change: 0.25   # minimum |log2 fold change| for a DE gene
+  # A DS junction enters validation only when its ATSE has reads in at least this many cells (metacells in EasySci)
+  # of each group.
+  min_cells_with_reads: 3
+
+# Data preparation (data/).
+data:
+  split:                                # build_mudata.py: the 70 / 30 train / test split, by cell
+    test_size: 0.30
+    random_state: 42
+    stratify_columns: [broad_cell_type, age]
+  content_only_seed: 20260926           # make_content_only_test.py
+  replay_subset: {n_cells: 20000, seed: 20261134}   # make_replay_subset.py: AB cells kept during fine-tuning
+  # select_planted_atses.py: the ATSEs of the planted-change test of Figure 1 (evaluate/latents)
+  planted_atses:
+    n_atses: 2000             # the most often observed eligible ATSEs
+    min_cells: 1000           # eligible: >= 2 junctions and reads in at least this many cells of the selection file
+    # The file the ATSEs are chosen on and the file whose population PSI orders the junctions of each ATSE, per
+    # dataset (the paper's tables: TMS chosen and ordered on the training file, AB on the test file)
+    selection_file: {TMS: train, AB: test}
+    population_file: {TMS: train, AB: test}
+    # On other hardware ATSEs observed in the same number of cells come out in another order (numpy's default sort
+    # uses AVX-512 where the CPU has it), which changes the subsets taken in that order. The chosen ATSEs and junctions
+    # are the same. The paper's tables were made with numpy 1.26 on an AMD EPYC 9254 (v6) and are reproduced exactly
+    # there. They differ on an Intel Xeon E5-2690 v4 (v4). Other CPUs with AVX-512 were not tested.
+    cpu_constraint: v6
+  # make_tuvi_trvi_inputs.py: the input files of tuVI and TRVI (the split seed is
+  # training.splicing_baselines.input_split_seed)
+  tuvi_trvi_inputs:
+    n_top_genes: 3000         # most variable genes (scanpy highly_variable_genes, default flavor="seurat")
+    min_type_cells: 100       # cell types with at least this many training cells
+    validation_fraction: 0.1  # share of the kept training cells in the validation part
+    # AB: broad cell type -> cell class (cells of the dentate gyrus subclass form their own class, other cells are
+    # left out)
+    allen_cell_classes:
+      EXCITATORY NEURON: excitatory
+      INHIBITORY NEURON: inhibitory
+      ASTROCYTE: astrocyte
+      OLIGODENDROCYTE: oligodendrocyte
+      MICROGLIA: microglia
+      ENDOTHELIAL CELL: endothelial
+    allen_dentate_gyrus_subclass: DG
+    # The single-precision X (numpy's log1p) and the order of cell types with the same number of cells differ between
+    # CPUs with and without AVX-512. The paper's TMS files were made on an Intel Xeon E5-2690 v4 (v4, no AVX-512) and
+    # its AB files on an Intel Xeon Gold 6226R (v5, AVX-512). Each is reproduced exactly only on a CPU of the same kind
+    # (AB also on v6).
+    cpu_constraint: {TMS: v4, AB: v5}
+
+# AB data downsampled to EasySci depth (data/downsample_allen.py).
+downsampling:
+  seed: 0
+  n_groups: 20                # donor groups, half male and half female, each playing one EasySci animal
+  cells_per_metacell: 4       # AB cells pooled into one metacell
+  # On other hardware the downsampled data differ, not only in the last digits: some mice fall in other donor groups and
+  # some cells in other metacells (data/README.md). The paper's data were made with numpy 1.26 on an Intel Xeon
+  # E5-2690 v4 (v4, no AVX-512) and are reproduced exactly there. They are also deposited with the paper's data.
+  cpu_constraint: v4
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Training (train/). Every SpliceVI setting not listed here is the SpliceVI default, which is the paper's setting
+# (SpliceVI >= 0.2.0). Each model group lists only what differs from those defaults, its training data (a data step
+# output, by its name in data/README.md), its seeds and, when it is not paths.environments.python, the environment it
+# was trained in.
+# ----------------------------------------------------------------------------------------------------------------------
+training:
+  # Replicate i (1, 2, 3) is trained with seed seed_base + i.
+  seed_base: 20260925
+
+  # Settings shared by every SpliceVI model of an atlas.
+  atlas_settings:
+    tms:
+      setup: {batch_key: mouse.id}            # batch correction over mice, with the adversarial mixing default
+    allen:
+      setup: {batch_key: null}                # one batch: no batch correction
+      train: {adversarial_mixing: false}
+
+  # SpliceVI models trained from scratch with train_splicevi.py.
+  splicevi:
+    tms:
+      atlas: tms
+      data: tms_train
+      replicates: [1, 2, 3]
+    allen:
+      atlas: allen
+      data: allen_train
+      replicates: [1, 2, 3]
+    tms_raw_psi_input:                        # ablation: the encoder sees raw PSI, not PSI relative to the population
+      atlas: tms
+      data: tms_train
+      init: {psi_input: raw}
+      replicates: [1, 2, 3]
+    allen_raw_psi_input:
+      atlas: allen
+      data: allen_train
+      init: {psi_input: raw}
+      replicates: [1, 2, 3]
+    tms_without_held_out_population:          # one model per held-out population (Figure 2c)
+      atlas: tms
+      data: tms_train_without_population      # data/remove_cell_population.py output for each population
+      one_model_per_population: ["Spleen | B CELL", "Heart | ENDOTHELIAL CELL", "Diaphragm | SKELETAL MUSCLE CELL",
+                                 "Tongue | KERATINOCYTE"]
+      replicates: [1, 2, 3]
+    tms_psi_prior:                            # PSI prior strength kappa (S_kappa)
+      atlas: tms
+      data: tms_train
+      one_model_per_init_value: {psi_prior_pseudocount: [0.02, 0.05, 0.1]}
+      replicates: [1]
+    allen_psi_prior:
+      atlas: allen
+      data: allen_train
+      one_model_per_init_value: {psi_prior_pseudocount: [0.02, 0.05, 0.1]}
+      replicates: [1]
+    downsampled_allen:                        # AB data downsampled to EasySci depth (Figure 3)
+      atlas: allen
+      data: downsampled_allen_thinned
+      replicates: [1]
+      environment: python_gpu
+    downsampled_allen_psi_prior:
+      atlas: allen
+      data: downsampled_allen_thinned
+      init: {psi_prior_pseudocount: 0.1}
+      replicates: [1]
+      environment: python_gpu
+    downsampled_allen_full_depth:             # the same metacells at full depth, the reference they are scored against
+      atlas: allen
+      data: downsampled_allen_full
+      replicates: [1]
+      environment: python_gpu
+    joint_allen_easysci:                      # AB training cells and EasySci training nuclei in one model
+      atlas: allen
+      data: joint_allen_easysci               # AB train file + EasySci training-nuclei metacells, none held out
+      setup: {batch_key: technology}
+      init: {dispersion: gene-batch}
+      replicates: [1]
+      environment: python_gpu
+    easysci_only:
+      atlas: allen
+      data: easysci_only                      # the EasySci part of joint_allen_easysci
+      replicates: [1]
+      environment: python_gpu
+
+  # The two transfer models start from the first AB replicate and are fitted to the EasySci training-nuclei
+  # metacells: the fine-tuned-decoders model reads the model-ready AnnData of paths.data.easysci directly, as the
+  # paper's job did, and the fine-tuned-encoders model reads the training-nuclei MuData (data/build_mudata.py).
+  transfer_finetuned_decoders:                # the paper's EasySci model: SPLICEVI.finetune_decoders with its defaults
+    base_model: {group: allen, replicate: 1}
+    reference_cells: allen_replay_subset      # AB cells kept in training (data/make_replay_subset.py)
+    seed: 20261137                            # seeds torch before the models load (then set_torch_seed=False)
+    max_minutes: 540
+    load: {accelerator: auto, device: auto}   # SPLICEVI.load of the base model (the GPU when there is one)
+    environment: python_gpu
+  transfer_finetuned_encoders:                # decoders frozen, encoders refitted (Figure 3g comparison)
+    base_model: {group: allen, replicate: 1}
+    query: easysci_training_nuclei            # the training-nuclei MuData of data/build_mudata.py, every metacell
+    train_noise: true
+    train_gene_offset: true
+    refit_depth_stats: true
+    # SPLICEVI.train: no KL warm-up, constant learning rate (no scheduler, as SpliceVI's default was when the paper's
+    # job ran), early stopping on the validation reconstruction loss (scvi-tools keeps 10% of the metacells for it)
+    train: {max_epochs: 1000, lr: 1.0e-3, weight_decay: 1.0e-4, batch_size: 256, n_epochs_kl_warmup: 0,
+            n_steps_kl_warmup: null, early_stopping: true, early_stopping_patience: 50, lr_scheduler_type: plateau}
+    seed: 0
+    environment: python_gpu
+
+  # Expression-only baseline (scvi-tools SCVI on the rna modality, length-normalized counts, the same size factor).
+  scvi:
+    settings: {n_latent: 30, n_hidden: 128, n_layers: 2, dropout_rate: 0.01, gene_likelihood: zinb, dispersion: gene,
+               latent_distribution: normal, use_layer_norm: both, use_batch_norm: none, encode_covariates: false,
+               deeply_inject_covariates: false, max_epochs: 300, batch_size: 256, lr: 1.0e-4, weight_decay: 1.0e-4,
+               n_epochs_kl_warmup: 200, early_stopping: true, early_stopping_patience: 50}
+    tms: {batch_key: mouse.id, data: tms_train, replicates: [1, 2, 3]}
+    allen: {batch_key: null, data: allen_train, replicates: [1, 2, 3]}
+    # The paper's three TMS scVI models of Figure 1 were trained without a seed. The TMS scVI model of Figure 2c was
+    # trained with seed 20260926 (replicate 1's seed). A reproduction seeds all of them by the replicate rule.
+
+  # Splicing baselines of Figure 1, trained with their authors' code (paths.tools) on the same train / test cells.
+  # tuVI and TRVI read 3,000 highly variable genes and the junctions in them, cell types with >= 100 training cells,
+  # training cells split 90 / 10 into training and validation.
+  splicing_baselines:
+    input_split_seed: 20261170
+    tuvi: {seed: 1, beta: 1.0, latent_dim: 10, hidden_layers: 2, hidden_units: 256, dropout: 0.1, lr: 1.0e-3,
+           max_epochs: 300, batch_size: 256, early_stopping_patience: 20}
+    trvi: {seed: 9, beta: [1.0, 1.0], learn_modality_weighting: true, latent_dim: [10, 10, 10], hidden_layers: [2, 2],
+           hidden_units: [256, 256], dropout: 0.1, likelihoods: [ZINB, ZIDM], scaling_factor: [false, false],
+           temperature: 500, lr: 1.0e-4, weight_decay: 1.0e-3, max_epochs: 1000,
+           n_epochs_kl_warmup: 50, n_epochs_temperature_annealing: 50, batch_size: 256, early_stopping_patience: 20}
+    # The paper's TRVI runs stopped at a 2-hour time limit and were resumed once from their best checkpoint (warm-up
+    # and annealing off). Every TRVI result of the paper uses the resumed checkpoints.
+    scquint:                                 # on the CPU
+      seed: 20261170
+      intron_groups: three_prime
+      # run_vae's network settings (its defaults), with which embed_scquint.py rebuilds the saved model
+      vae: {n_latent: 20, n_layers: 1, n_hidden: 128, dropout_rate: 0.25, loss_introns: dirichlet-multinomial,
+            linearly_decoded: true, input_transform: log, feature_addition: null, linearly_encoded: false,
+            regularization_gaussian_std: null}
+    leafletfa: {k: 20, seeds: [0, 1, 2]}     # per atlas, LeafletFA repository (paths.tools), seed 0 = the main fit
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Evaluation (evaluate/).
+# ----------------------------------------------------------------------------------------------------------------------
+evaluation:
+  # SpliceVI's registration of a TEST file before a saved model is loaded on it (common/splicevi_models.py).
+  # SPLICEVI.load then registers it again with the model's own saved setup (so for AB, whose models have no batch,
+  # this batch_key has no effect).
+  splicevi_setup: {batch_key: mouse.id, size_factor_key: X_library_size, rna_layer: length_norm,
+                   junc_ratio_layer: junc_ratio, atse_counts_layer: cell_by_cluster_matrix,
+                   junc_counts_layer: cell_by_junction_matrix, psi_mask_layer: psi_mask,
+                   modalities: {rna_layer: rna, junc_ratio_layer: splicing}}
+  # Where SPLICEVI.load puts the model: the paper's evaluation jobs ran on CPU nodes.
+  splicevi_load: {accelerator: cpu, device: auto}
+  # The registration of a MuData file's expression modality before a saved scVI model is loaded on it
+  # (common/scvi_models.py). The batch key is the atlas's, training.scvi.<atlas>.batch_key.
+  scvi_setup: {layer: length_norm, size_factor_key: X_library_size}
+
+  # Pseudobulk tests between cell types (evaluate/pseudobulk/).
+  pseudobulk:
+    min_metacells: 1                         # metacells an animal needs in a cell type
+    min_nuclei: {downsampled_allen: 2, easysci: 20}   # nuclei (cells) an animal needs in a cell type, per dataset
+    min_animals: 4                           # animals a cell type needs to be written
+    deseq2: {min_counts: 10, min_samples: 3}  # genes kept with >= min_counts counts in >= min_samples samples
+    pseudocount_cpm: 0.5                     # added to the CPM of each cell type in the raw log2 fold changes
+
+  # SpliceVI DS / DE between pairs of cell types (evaluate/splicevi_de_ds/run_cell_type_pairs.py).
+  splicevi_de_ds:
+    seed: 0                     # scvi.settings.seed, set at start-up and before every pair
+    delta_psi: 0.1              # DS: threshold on the absolute PSI difference (differential_splicing delta)
+    delta_log2_fold_change: 0.25   # DE: threshold on the log2 fold change (differential_expression delta)
+    fix_depth_inputs: true      # every cell's decoder depth inputs at their mean over the file (SpliceVI's option)
+    # The other arguments of SPLICEVI.differential_splicing / differential_expression, passed explicitly.
+    mode: change
+    batch_size: null            # SpliceVI's own batch size for the posterior draws
+    all_stats: true
+    batch_correction: false
+    cpus_per_job: 8             # the paper's runs used 8 CPUs (8 torch threads), kept for identical results
+    memory_gb: {downsampled_allen_thinned: 32, downsampled_allen_full: 64, easysci_training_nuclei: 48}
+    # The SpliceVI settings compared in the paper. expression / splicing are SpliceVI's norm_expression_function /
+    # norm_splicing_function. A setting without one of them skips that test.
+    settings:
+      decoder_and_posterior_mean: {expression: decoder, splicing: dm_posterior_mean}
+      zinb_mean_and_posterior_sample: {expression: zinb_posterior_mean, splicing: dm_posterior_sample}
+      zinb_posterior_sample: {expression: zinb_posterior_sample}
+      zinb_expected: {expression: zinb_expected}
+    # Each run lists the settings it is run with (the keys of cpu) and, for each, the SLURM CPU feature its paper run
+    # used: results depend slightly on the CPU type (evaluate/README.md), so the paper's tables are reproduced exactly.
+    # A model runs only the settings a figure or ledger number reads: the DE-only settings run for the downsampled AB
+    # model (both), its full-depth counterpart (zinb_expected) and the transfer model with fine-tuned decoders (both).
+    cell_types:
+      downsampled_allen: [Excitatory_neurons, Inhibitory_neurons, DG_neurons, CA_SUB_neurons, Astrocytes,
+                          Oligodendrocytes, Microglia, Endothelial_cells, Pericytes, VLMC]
+      easysci: [Cortical_projection_neurons, Interneurons, Oligodendrocytes, Astrocytes, Cerebellum_granule_neurons,
+                Interbrain_and_midbrain_neurons, Microglia, Endothelial_cells, Dentate_gyrus_neurons, Purkinje_neurons,
+                Bergmann_glia]
+    runs:
+      downsampled_allen:
+        model: downsampled_allen
+        data: downsampled_allen_thinned
+        cell_types: downsampled_allen
+        cpu: {decoder_and_posterior_mean: v6, zinb_mean_and_posterior_sample: v6, zinb_posterior_sample: v6,
+              zinb_expected: v3}
+      downsampled_allen_psi_prior:
+        model: downsampled_allen_psi_prior
+        data: downsampled_allen_thinned
+        cell_types: downsampled_allen
+        cpu: {decoder_and_posterior_mean: v6, zinb_mean_and_posterior_sample: v6}
+      downsampled_allen_full_depth:
+        model: downsampled_allen_full_depth
+        data: downsampled_allen_full
+        cell_types: downsampled_allen
+        cpu: {decoder_and_posterior_mean: v5, zinb_mean_and_posterior_sample: v3,
+              zinb_expected: v4}          # zinb_expected: the DE counts of the full-depth data
+      transfer_finetuned_decoders:
+        model: transfer_finetuned_decoders
+        data: easysci_training_nuclei
+        cell_types: easysci
+        cpu: {decoder_and_posterior_mean: v4, zinb_mean_and_posterior_sample: v4, zinb_posterior_sample: v4,
+              zinb_expected: v4}
+      transfer_finetuned_encoders:
+        model: transfer_finetuned_encoders
+        data: easysci_training_nuclei
+        cell_types: easysci
+        cpu: {decoder_and_posterior_mean: v4, zinb_mean_and_posterior_sample: v4}
+      joint_allen_easysci:
+        model: joint_allen_easysci
+        data: easysci_training_nuclei
+        cell_types: easysci
+        set_obs: {technology: snRNA_EasySci}    # the joint model applied as EasySci
+        cpu: {decoder_and_posterior_mean: v5, zinb_mean_and_posterior_sample: v5}
+      easysci_only:
+        model: easysci_only
+        data: easysci_training_nuclei
+        cell_types: easysci
+        cpu: {decoder_and_posterior_mean: v4, zinb_mean_and_posterior_sample: v4}
+
+  # Scoring the downsampled AB data against full depth (evaluate/downsampled_allen/). Each scoring lists the SpliceVI
+  # DE / DS runs it reads as label: <run>/<setting> of splicevi_de_ds (":k" = only junctions with read support >= k).
+  # The labels name the methods in the output tables, which the figures and the ledger read. cpu: as the paper's job
+  # (correlations and slopes move in the 15th digit between CPU types).
+  downsampled_allen:
+    # The precision curves of LeafCutter and the count test (precision_curves.py, Figure 3e): the SpliceVI run that sets
+    # the pairs (<run>/<setting> of splicevi_de_ds), the scoring runs the checks and the summary read, and the count
+    # test's tasks (io partition, as the paper's 9 tasks).
+    precision_curves:
+      pairs_run: downsampled_allen/zinb_mean_and_posterior_sample
+      leafcutter_run: LeafCutter thinned
+      n_pairs: 45
+      splicevi_run: baseline_sample
+      splicevi_support3_run: baseline_sample_obs3
+      count_test: {n_tasks: 9, cpu: io}
+    # The example of Figure 3 (figure3_example.py). The candidates step lists the junctions the example was
+    # chosen from. The decode step reads the five below, and the example (pair, junction) is the figure's. ds_run is
+    # <run>/<setting> of splicevi_de_ds.
+    figure3_example:
+      ds_run: downsampled_allen/zinb_mean_and_posterior_sample   # DM posterior sample
+      candidates:                                    # gene -> candidate junction (decode: every junction of its ATSE)
+        Nrxn1: chr17_90162433_90208322_-
+        Nrxn3: chr12_90169091_90204510_+
+        Nrxn2: chr19_6509949_6516922_+
+        Cacna1d: chr14_30089379_30095317_-
+        Ptprd: chr4_76325345_76449642_-
+      cell_types: [Excitatory_neurons, Inhibitory_neurons, DG_neurons, CA_SUB_neurons]
+      pair: Excitatory_neurons__vs__Inhibitory_neurons
+      junction: chr14_30089379_30095317_-
+      fdr_levels: [0.05, 0.01]                       # statistics: the pair's DS junctions at these levels
+      candidates_fdr: 0.2                            # candidates: SpliceVI's DS junctions at this expected FDR (the
+                                                     # paper's list was made from flags stored at 0.2)
+      locus:
+        # Exon names of the published Cacna1d exons 31a / 31b (LaCarubba et al. 2019, checked against their
+        # coordinates), not GENCODE's numbers, which differ between transcripts. The ATSE's shared 5' exon has no
+        # name there.
+        exon_names: {31a: [30089822, 30089905], 31b: [30089296, 30089379]}
+        shared_exon_name: upstream exon
+        exon_order: [31b, 31a, upstream exon]        # checked: the exons in genome order
+        assembly: GRCm38                             # checked against the annotation's header
+        build_label: GRCm38 (GENCODE vM19)
+      cpu: {decode: v6}                              # the paper's decode job: 4 CPUs, 38 GB; the other steps are CPU-free
+    # SpliceVI against the count test on the downsampled data (count_test_followups.py). splicevi_run is
+    # <run>/<setting> of splicevi_de_ds.
+    count_test_followups:
+      splicevi_run: downsampled_allen/zinb_mean_and_posterior_sample   # DM posterior sample
+      min_full_reads: 20             # reference B: full-depth ATSE reads in each cell type
+      min_support: 3                 # SpliceVI's read support (metacells with reads in the less-observed type)
+      precision_targets: [0.7, 0.8, 0.9]
+      rare_metacells: 500            # a rare cell type has fewer metacells (the EasySci rule)
+      min_scored_per_pair: 10        # the Figure 4e design's medians: pairs with this many scored for both methods
+      overlap_precision: 0.7
+      min_stratum_candidates: 20     # a stratum's curve needs this many candidates
+      same_reads_pair: Microglia__vs__Oligodendrocytes
+    scoring:                                 # constants of the four scoring scripts
+      min_reads: 5                           # reads per cell type for a feature to be observable at downsampled depth
+      min_full_reads: 20                     # full-depth ATSE reads per cell type for a junction's effect to be scored
+      min_full_depth_counts: 100             # full-depth counts (both cell types) for a gene's fold change to be scored
+      read_support_bins: {edges: [-1, 0, 2, 9, 49, .inf], labels: ["0", "1-2", "3-9", "10-49", "50+"]}
+      read_support_cutoffs: [3, 10]          # real DS junctions found with at least this many metacells of support
+      precision_targets: [0.7, 0.8, 0.9]
+      precision_curve_points: 400
+    full_depth_scores:                       # score_against_full_depth.py -> scores/thinning_scores.tsv
+      cpu: v4
+      runs:
+        thinned_default: downsampled_allen/decoder_and_posterior_mean
+        thinned_zinbmean_dmsample: downsampled_allen/zinb_mean_and_posterior_sample
+        thinned_zinbsample: downsampled_allen/zinb_posterior_sample
+        thinned_zinbexpected: downsampled_allen/zinb_expected
+        full_default: downsampled_allen_full_depth/decoder_and_posterior_mean
+        full_zinbmean_dmsample: downsampled_allen_full_depth/zinb_mean_and_posterior_sample
+    figure_tables:                           # the Figure 3 tables -> paper_tables/
+      cpu: v6
+      ds_by_read_support:                    # score_ds_by_read_support.py
+        baseline_mean: downsampled_allen/decoder_and_posterior_mean
+        baseline_sample: downsampled_allen/zinb_mean_and_posterior_sample
+        prior0.1_mean: downsampled_allen_psi_prior/decoder_and_posterior_mean
+        prior0.1_sample: downsampled_allen_psi_prior/zinb_mean_and_posterior_sample
+        full_mean: downsampled_allen_full_depth/decoder_and_posterior_mean
+        full_sample: downsampled_allen_full_depth/zinb_mean_and_posterior_sample
+      ds_at_equal_precision:                 # score_ds_at_equal_precision.py
+        baseline_mean: downsampled_allen/decoder_and_posterior_mean
+        baseline_mean_obs10: downsampled_allen/decoder_and_posterior_mean:10
+        baseline_sample: downsampled_allen/zinb_mean_and_posterior_sample
+        baseline_sample_obs3: downsampled_allen/zinb_mean_and_posterior_sample:3
+        prior0.1_mean: downsampled_allen_psi_prior/decoder_and_posterior_mean
+        prior0.1_sample: downsampled_allen_psi_prior/zinb_mean_and_posterior_sample
+        prior0.1_sample_obs3: downsampled_allen_psi_prior/zinb_mean_and_posterior_sample:3
+      de_fold_changes:                       # score_de_fold_changes.py
+        decoder: downsampled_allen/decoder_and_posterior_mean
+        zinb_posterior_mean: downsampled_allen/zinb_mean_and_posterior_sample
+        zinb_posterior_sample: downsampled_allen/zinb_posterior_sample
+        zinb_expected: downsampled_allen/zinb_expected
+
+  # EasySci: SpliceVI's DS junctions checked against the raw reads of the unseen nuclei (evaluate/easysci/
+  # validate_ds_junctions.py), with LeafCutter testability from the training nuclei. One run per output folder
+  # evaluate/easysci/validation/ds/<key>, where the key is the input run, with _support3 when only read-supported
+  # junctions are kept. Each run has:
+  #   run            <run>/<setting> of splicevi_de_ds, or count_test/<run>/<setting>[_support3] for the count test's
+  #                  top junctions per pair (easysci_count_test)
+  #   min_support    3 = read-supported junctions only
+  #   junction_table also write the per-junction table
+  #   cpu            the CPU type of the paper's run
+  easysci_validation:
+    min_reads: 5
+    confirm_delta: 0.1                       # "validated at 0.1": raw dPSI >= 0.1 in SpliceVI's direction
+    seed: 0
+    runs:
+      transfer_finetuned_decoders/decoder_and_posterior_mean:
+        {run: transfer_finetuned_decoders/decoder_and_posterior_mean, min_support: 0, cpu: v4}
+      transfer_finetuned_decoders/decoder_and_posterior_mean_support3:
+        {run: transfer_finetuned_decoders/decoder_and_posterior_mean, min_support: 3, junction_table: true, cpu: v4}
+      transfer_finetuned_decoders/zinb_mean_and_posterior_sample:
+        {run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample, min_support: 0, cpu: v4}
+      transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3:
+        {run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample, min_support: 3, junction_table: true,
+         cpu: v4}
+      joint_allen_easysci/decoder_and_posterior_mean_support3:
+        {run: joint_allen_easysci/decoder_and_posterior_mean, min_support: 3, junction_table: true, cpu: v4}
+      joint_allen_easysci/zinb_mean_and_posterior_sample_support3:
+        {run: joint_allen_easysci/zinb_mean_and_posterior_sample, min_support: 3, junction_table: true, cpu: v4}
+      easysci_only/decoder_and_posterior_mean_support3:
+        {run: easysci_only/decoder_and_posterior_mean, min_support: 3, junction_table: true, cpu: v4}
+      easysci_only/zinb_mean_and_posterior_sample_support3:
+        {run: easysci_only/zinb_mean_and_posterior_sample, min_support: 3, junction_table: true, cpu: v4}
+      transfer_finetuned_encoders/decoder_and_posterior_mean:
+        {run: transfer_finetuned_encoders/decoder_and_posterior_mean, min_support: 0, cpu: v4}
+      transfer_finetuned_encoders/zinb_mean_and_posterior_sample:
+        {run: transfer_finetuned_encoders/zinb_mean_and_posterior_sample, min_support: 0, cpu: v4}
+      count_test/transfer_finetuned_decoders/decoder_and_posterior_mean:
+        {run: count_test/transfer_finetuned_decoders/decoder_and_posterior_mean, min_support: 0, cpu: v4}
+      count_test/transfer_finetuned_decoders/decoder_and_posterior_mean_support3:
+        {run: count_test/transfer_finetuned_decoders/decoder_and_posterior_mean_support3, min_support: 3, cpu: v5}
+      count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample:
+        {run: count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample, min_support: 0, cpu: v3}
+      count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3:
+        {run: count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3, min_support: 3,
+         cpu: v4}
+
+  # The count test (evaluate/easysci/count_test.py): p-values on the training nuclei in array tasks, then the top k
+  # junctions per pair for each SpliceVI run below, with every read support level (k = that run's DS junctions).
+  # Each top-k table is written as count_test/<run>/<setting>[_support<K>] (count_test.py topk --out_name).
+  easysci_count_test:
+    n_tasks: 11
+    task_cpu: [v4, v4, v4, v5, v4, v4, v5, v5, v3, v4, v4]   # CPU type of each paper task
+    topk_cpu: v4
+    runs:
+      - transfer_finetuned_decoders/decoder_and_posterior_mean
+      - transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    min_support: [0, 3]
+
+  # DS junctions between related cell types (evaluate/easysci/related_cell_types.py): per pair and cell class, and the
+  # deposited table of every read-supported DS junction. The pipeline runner reads ds_run and validation_run to build
+  # the script's input paths.
+  easysci_related_types:
+    ds_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample   # Figure 4's DS run
+    # The validation run of Figure 4's DS junctions (its ds_calls_fdr0.05.tsv.gz)
+    validation_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+    n_pairs: 55
+    read_support: 3                          # metacells with reads on the ATSE in each cell type
+    high_confidence: 10
+    cell_classes:
+      Cerebellum_granule_neurons: neuron
+      Cortical_projection_neurons: neuron
+      Dentate_gyrus_neurons: neuron
+      Interbrain_and_midbrain_neurons: neuron
+      Interneurons: neuron
+      Purkinje_neurons: neuron
+      Astrocytes: glia
+      Bergmann_glia: glia
+      Microglia: glia
+      Oligodendrocytes: glia
+      Endothelial_cells: other
+    cpu: io                                  # the paper's job: the io partition's AMD nodes (2 CPUs)
+
+  # The candidate genes for the Slain1 supplementary figure (evaluate/easysci/example_gene_candidates.py). The
+  # paper's candidates were chosen with an earlier version (see the script).
+  easysci_example_candidates:
+    # Figure 4's validation run (its ds_calls_fdr0.05.tsv.gz)
+    validation_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+    selection:
+      min_support: 3                         # metacells with reads on the ATSE in each cell type
+      min_unseen_reads: 5                    # unseen-nuclei ATSE reads in each cell type (entered validation)
+      min_abs_dpsi: 0.2
+      n_genes: 15
+      # The genes of the main figures and of the list of known cell-type splicing examples, left out.
+      excluded_genes: [Cd44, Dlg4, Enah, Esrp1, Esrp2, Fgfr2, Gria1, Gria2, Nrxn1, Nrxn2, Nrxn3, Prkg1, Ptbp2, Ptprc,
+                       Src]
+    atlas:
+      dataset: Allen                         # the dataset column of the LeafletFA export
+      min_atse_reads: 20                     # pooled AB ATSE reads a counterpart needs (else "insufficient")
+      # EasySci cell type -> its AB clusters, by name or by the clusters' broad cell type. The cerebellar types and
+      # the interbrain and midbrain neurons have no counterpart (AB covers isocortex and hippocampus).
+      counterparts:
+        Astrocytes: {clusters: [Astro]}
+        Oligodendrocytes: {clusters: [Oligo]}
+        Microglia: {clusters: [Micro-PVM]}
+        Endothelial_cells: {clusters: [Endo]}
+        Dentate_gyrus_neurons: {clusters: [DG]}
+        Cortical_projection_neurons: {broad: [EXCITATORY NEURON, HIPPOCAMPAL NEURON], exclude: [DG]}
+        Interneurons: {broad: [INHIBITORY NEURON]}
+
+  # The Slain1 supplementary figure (evaluate/easysci/slain1_figure.py, slain1_imputed.py): the gene, its ATSE and three
+  # junctions, the AB groups of panel b (cluster numbers of the AB oligodendrocyte clusters, or a broad cell type, in
+  # the order of the panel) and the glial types of the DE table.
+  easysci_slain1:
+    gene: Slain1
+    atse: ENSMUSG00000055717.13_atse_1
+    junctions:
+      skipping: chr14_103657072_103685668_+
+      inclusion_upstream: chr14_103657072_103684233_+
+      inclusion_downstream: chr14_103684383_103685668_+
+    ds_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample   # SpliceVI's PSI and DS (Figure 4's run)
+    de_run: transfer_finetuned_decoders/zinb_expected                    # SpliceVI's DE
+    allen_groups:
+      mature oligodendrocytes (clusters 371-375): {cluster_suffix: _Oligo, cluster_numbers: [371, 375]}
+      OPCs (clusters 365-366): {cluster_suffix: _Oligo, cluster_numbers: [365, 366]}
+      excitatory neurons: {broad: EXCITATORY NEURON}
+      astrocytes: {broad: ASTROCYTE}
+      inhibitory neurons: {broad: INHIBITORY NEURON}
+    glia_for_de: [Oligodendrocytes, Astrocytes]
+    counterpart: Cortical_projection_neurons   # the EasySci cell type whose AB counterpart's reads the ledger reports
+    min_atse_reads_per_sample: 5             # specificity: samples with fewer ATSE reads are left out of the PSI vs
+                                             # expression comparison
+
+  # The Figure 4 tables (evaluate/easysci/figure4_tables.py). The script reads small_metacells, candidates (thresholds)
+  # and examples. The pipeline runner reads the run names (candidates.junction_table, example_run,
+  # leafcutter_comparison) to build the script's input paths.
+  easysci_figure4:
+    small_metacells: 500                     # a cell type with fewer training metacells counts as small
+    candidates:                              # example candidates from the read-supported DS junction table
+      junction_table: transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+      min_support: 10                        # metacells with reads in both cell types
+      min_dpsi: 0.2                          # |dPSI| of SpliceVI and of the unseen nuclei's reads
+      n: 30
+    # The examples, as <pair>=<junction>[,<junction>]: the first is Figure 4f (Prkg1 alternative first exons,
+    # cortical projection vs Purkinje neurons), the others the supplementary examples.
+    examples:
+      - Cortical_projection_neurons__vs__Purkinje_neurons=chr19_31585733_31764556_-,chr19_31585733_31663970_-
+      - Cortical_projection_neurons__vs__Interneurons=chr14_30089379_30095317_-,chr14_30089905_30095317_-
+      - Cerebellum_granule_neurons__vs__Dentate_gyrus_neurons=chr10_69980394_69982115_+
+      - Interneurons__vs__Dentate_gyrus_neurons=chr4_123440791_123444834_-
+      - Dentate_gyrus_neurons__vs__Purkinje_neurons=chr14_23442079_23451598_-
+      - Dentate_gyrus_neurons__vs__Purkinje_neurons=chr6_108363705_108369010_+
+    example_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample      # SpliceVI's PSI in the examples
+    leafcutter_comparison:                   # label -> SpliceVI run compared with LeafCutter ("" = no suffix)
+      "": transfer_finetuned_decoders/decoder_and_posterior_mean
+      dmsample: transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    # Where the values quoted for the Figure 4f example come from (example_atse_lookup.py): Prkg1's two alternative
+    # first exons (I-alpha and I-beta, in the order of the table rows) and another ATSE whose junctions are checked
+    # against the annotation (Slain1).
+    lookup:
+      prkg1_first_exons: {alpha: chr19_31585733_31764556_-, beta: chr19_31585733_31663970_-}
+      other_atses: [ENSMUSG00000055717.13_atse_1]
+    # How often the unseen nuclei confirm DS junctions (figure4_confirmed.py): Figure 4c-e, the transfer panel and the
+    # numbers on the scatter plots. A junction is confirmed at d when the unseen nuclei's pooled dPSI is at least d in
+    # the direction of the method's dPSI, among the junctions that enter validation (easysci_validation.min_reads
+    # reads in each cell type).
+    confirmed:
+      confirm_thresholds: {conf10: 0.1, conf05: 0.05}    # column name in the tables -> d
+      deep_reads: 20                         # the deeper subset of Figure 4c: at least this many unseen reads per type
+      cpu: io                                # the paper's jobs: the io partition's AMD nodes (1 CPU)
+      min_per_pair: 10                       # junctions entering validation a pair needs to be drawn
+      untestable_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3      # Figure 4c-d
+      count_test_runs:                       # Figure 4e: method -> validation run
+        splicevi: transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+        count_test: count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+      transfer_pooled_runs:                  # the transfer panel's pooled numbers: model label -> validation run
+        frozen-decoder transfer: transfer_finetuned_encoders/zinb_mean_and_posterior_sample
+        fine-tuned transfer model: transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+      annotation_tables:                     # scatter annotations: DS option -> figure4_tables.py table
+        PostMean: leafcutter_vs_splicevi
+        PostSample: leafcutter_vs_splicevi_dmsample
+
+  # The transfer checks of Figure 3f-g and the UMAP of the EasySci supplementary figure (evaluate/easysci/). GPU jobs
+  # record the GPU type of their paper job: decoded PSI and latents differ in the last digits between GPU types.
+  easysci_transfer:
+    closer_to_easysci:                       # Figure 3f
+      min_reads: 20                          # ATSE reads of a cell type in each atlas
+      min_difference: 0.2                    # |AB PSI - EasySci PSI| of a junction
+      batch_size: 256
+      out_name: transfer_leakage              # file stem of the outputs (read by the figures and the ledger)
+      environment: python_gpu
+      gpu: b6k
+    by_pair_group:                           # Figure 3g, at differential_testing.fdr
+      out_name: transfer_group_ds
+      min_entered: 10                        # junctions entering validation for a pair's sign agreement to count
+      validation_runs:                       # model label -> DS option -> validation run (easysci_validation.runs)
+        frozen-decoder transfer:
+          DM mean: transfer_finetuned_encoders/decoder_and_posterior_mean
+          DM sample: transfer_finetuned_encoders/zinb_mean_and_posterior_sample
+        fine-tuned decoders:
+          DM mean: transfer_finetuned_decoders/decoder_and_posterior_mean
+          DM sample: transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    umap:                                    # the EasySci training metacells in the transfer model's latent space
+      n_neighbors: 15
+      min_dist: 0.3
+      metric: euclidean
+      random_state: 0
+      batch_size: 512
+      out_name: easysci                       # the output is <out_name>_umap.tsv.gz
+      environment: python_gpu
+      gpu: l40s
+
+  # The presence-versus-content and planted-change tests of Figure 1 (evaluate/latents/). Every value is
+  # computed on embeddings of the TEST cells. The tables are the same on CPUs with and without AVX-512.
+  latents:
+    knn_neighbors: 15                        # cell-type kNN on the standardized embedding (neighbors)
+    n_folds: 4                               # folds of whole animals
+    threads: 8
+    planted_deltas: [0.05, 0.1, 0.2]         # planted PSI shifts
+    chance_delta: 0.1                        # the permutation chance level is computed at this shift
+    bootstrap: {n: 1000, seed: 20261170}     # animals resampled for the AUROC interval
+    permutations: {n: 100, seed: 20261172}   # within-group label permutations for the chance level
+    logistic_max_iter: 2000
+    # The UMAPs of the presence-versus-content test (supplementary figures S_umaps_tms / S_umaps_allen, Figure 1f): UMAP
+    # options, the cell types listed for the figure's colours, and each figure row (key of figure_style
+    # umap_presence_content models) -> its embedding file stem (leafletfa_live = LeafletFA's live programs of seed 0,
+    # made from the fit)
+    umap:
+      n_neighbors: 15
+      min_dist: 0.3
+      metric: euclidean
+      random_state: 0
+      n_components: 2
+      n_cell_types: 8
+      models: {splicevi: devp, splicevi_raw_psi: std, tuvi: tuvi, trvi: trvi, leafletfa: leafletfa_live,
+               scquint: scquint, scvi: scvi}
+      expression_only: [scvi]                # one UMAP (real input): no splicing input reaches the model
+      # On other hardware the whole layout changes, not only the last digits: the coordinates depend on the CPU type
+      # and on the threads of numba and the linear algebra libraries, which the script fixes. The paper's are
+      # reproduced exactly with 8 threads on an Intel Xeon E5-2690 v4 (v4), with 4 or 8 SLURM CPUs, but not with 4
+      # threads, with 2 logical CPUs, or on v6 nodes (v5 was tested only with 2 logical CPUs, which also fails on v4).
+      # The job needs at least 8 logical CPUs (4 SLURM CPUs).
+      threads: 8
+      cpu_constraint: v4
+    # LeafletFA: the fit folder of each seed, the folder of its exported embeddings, and the live-program threshold
+    # (mean phi over the TRAIN cells). The folder names are those of the existing fits.
+    leafletfa:
+      fit: "full_K20_s{seed}_f64"
+      embeddings_folder: s170
+      seeds: [0, 1, 2]
+      live_min_phi: 0.01
+      log_phi_floor: 1.0e-6        # the export: log phi floored at this value, then centred over the programs
+      # LeafletFA's projection of new cells with the fit frozen (its driver's E-step), every value passed explicitly.
+      # The paper's projections ran on an RTX PRO 6000 Blackwell GPU (b6k), 8 CPU threads. They are not repeatable to
+      # the last digit on a GPU (evaluate/latents/README.md), so the paper's projections are needed for exact numbers.
+      projection: {steps: 3000, batch_size: 8192, lr: 0.1, lr_decay: 0.1, concentration_floor: 2.0,
+                   max_nan_restarts: 40, phi_dtype: float64, device: cuda, threads: 8, gpu: b6k}
+    # scQuint's main-test embedding (embed_scquint.py main_test): the paper's jobs ran with 16 CPUs on v5 (TMS) and v4
+    # (AB) nodes, where the rerun gives the paper's embeddings array for array
+    scquint_main_test: {cpus: 16, cpu: {TMS: v5, AB: v4}}
+    datasets: {TMS: TMS, AB: Allen}          # embedding file prefix -> dataset name in the tables
+    dataset_atlas: {TMS: tms, AB: allen}     # embedding file prefix -> atlas (training.scvi.<atlas>)
+    # Embedding file stem -> model name in the tables (the paper's names, read by the figures). The stems are the
+    # names of the existing exported embedding files (devp = the SpliceVI paper model, std = its raw-PSI ablation).
+    models:
+      devp: "SpliceVI (i′)"
+      std: "SpliceVI std (raw ψ)"
+      tuvi: "Crecerelle tuVI"
+      trvi: "Crecerelle TRVI"
+      leafletfa: "LeafletFA"
+      scquint: "scQuint"
+      scvi: "scVI (expression)"
+    expression_only: [scvi]                  # one expression embedding (the splicing inputs do not reach it)
+    own_cells: [tuvi, trvi]                  # models fitted on a subset of cell types (scored on those cells only)
+    replicate_models: [devp, std, scvi, tuvi, trvi, scquint]
+    # The planted-change test on the ATSEs inside tuVI / TRVI's input (Figure 1c inset), by fair_test_atses.py,
+    # embed_scquint.py and score_fair_test.py.
+    fair_test:
+      min_cells: 1000            # an ATSE is eligible with >= 2 junctions and reads in at least this many TEST cells
+      n_shifted: 2000            # the shifted set: the first this many eligible ATSEs (all of them if fewer)
+      draws: {n: 5, size: 1000}  # random subsets of the eligible ATSEs, each scored at the chance shift
+      draw_seeds: {TMS: 202611250, AB: 202611260}   # draw k uses seed + k
+      scquint: {batch_size: 128, check_tolerance: 1.0e-4}   # embedding batch, and the check on the main test
+      # The models re-embedded (embedding file stems, as models above), in the order of the tables, and SpliceVI's.
+      inside_models: [tuvi, trvi, devp]
+      draw_models: [devp, tuvi, trvi]
+      splicevi: devp
+      compared_with: [tuvi, trvi]          # the draws summary says whether SpliceVI is ahead of these in every draw
+      # The paper's jobs (2 CPUs): io-partition AMD nodes, apart from SpliceVI's TMS exports (main test and draws) on v4.
+      cpu: {default: io, splicevi_tms: v4}
+    # The planted-change test with 20 and 200 shifted ATSEs (fewer_shifts.py), SpliceVI only: random subsets of the
+    # main test's 2,000. The paper's jobs: the exports on v4 with 4 CPUs (TMS) and on the io partition with 2 (AB), the
+    # subsets and the scoring on the io partition.
+    fewer_shifts: {seed: 20261124, sizes: [20, 200], model: devp, delta: 0.1,
+                   cpu: {export: {TMS: v4, AB: io}, score: io}}
+    # How much of the within-type agreement of the splicing and expression latent spaces is depth (latent_depth.py).
+    depth:
+      neighbors: 15             # nearest cells compared between the two spaces
+      min_type_cells: 200        # cell types with at least this many TEST cells
+      subsample: 200             # cells per random subsample of a type
+      reps: 10                   # subsamples per type
+      seed: 1119
+      noise_ceiling_seed: 20261124   # latent_noise_ceiling.py: the random halves of each cell's reads
+      depth_bins: 5              # depth quintiles for the within-depth neighbor search
+      ridge_alphas: [-3, 3, 13]  # ridge penalties: numpy logspace(start, stop, number)
+      max_folds: 5               # folds of whole animals (fewer when a subsample has fewer animals)
+      # The paper's jobs (results depend slightly on the CPU type): the expression latent on v5 with 8 CPUs, the
+      # scoring on v3 (AB) and v4 (TMS) with 4 CPUs.
+      cpu: {latent: {AB: v5, TMS: v5}, score: {AB: v3, TMS: v4}, noise_ceiling: {AB: v4, TMS: v4}}
+      threads: {latent: 8, score: 4, noise_ceiling: 4}
+    # Cell-type kNN per cell type (knn_per_type.py): each SpliceVI model against scVI, the mean over the replicates.
+    per_type:
+      models: [devp, std]
+      reference: scvi
+      reference_description: "scVI (expression), Figure 1 reps 1–3"   # the "vs" column of the summary
+      replicates: [1, 2, 3]
+      min_cells: 30              # cell types counted: at least this many TEST cells
+      tie_margin: 0.01           # |difference of the mean accuracies| up to this is a tie
+      cpu: {TMS: v4, AB: v5}     # the paper's jobs (the check script pins them, the script does not read it)
+    # Detection share (detection_share.py): ridge of the real-input splicing embedding on the content-only one.
+    detection_share:
+      models: [devp, std, scquint, tuvi, trvi]   # embedding file stems, in the order of the table; LeafletFA follows
+      single_fits: [scquint, tuvi, trvi]         # replicate 1 only
+      ridge_alphas: [0.01, 0.1, 1, 10, 100, 1000]
+      # Stem -> [model name, figure style key] in the table (the paper's names, read by the figure).
+      names:
+        devp: ["SpliceVI (i′)", splicevi]
+        std: ["SpliceVI raw-ψ (std)", splicevi_raw_psi]
+        scquint: [scQuint, scquint]
+        tuvi: [tuVI, tuvi]
+        trvi: [TRVI, trvi]
+        leafletfa: ["LeafletFA live programs", leafletfa]
+      cpu: v4                    # the paper's job (the check script pins it, the script does not read it)
+    leafletfa_live_name: "LeafletFA (live programs)"
+    export:                                  # the TEST inputs of the tests (evaluate/latents/test_inputs.py)
+      planted_fraction: 0.2                  # share of the cells of each cell type and animal that get the change
+      planted_cells_seed: 20261170
+      redraw_seed: 20261171                  # multinomial redraw of every observed ATSE
+      n_planted_atses: 2000
+      tuvi_trvi_batch: 4096                  # cells per forward pass of tuVI / TRVI
+      latent_batch_size: null                # SpliceVI's own batch size for the latent spaces
+
+  # How many DE genes and DS junctions each method finds (evaluate/significant_counts/): the runs read, as
+  # <run>/<setting> of splicevi_de_ds, and the count test's top-k tables as <run>/<setting>_support3 of the count test
+  # folder (easysci_count_test). SpliceVI's DS from the DM posterior sample runs, its DE from the ZINB expected runs
+  # (the paper's settings).
+  significant_counts:
+    downsampled_run: downsampled_allen/zinb_mean_and_posterior_sample              # SpliceVI on the downsampled AB data
+    full_depth_run: downsampled_allen_full_depth/zinb_mean_and_posterior_sample    # trained and run at full depth
+    easysci_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample        # the transfer model on EasySci
+    downsampled_de_run: downsampled_allen/zinb_expected
+    full_depth_de_run: downsampled_allen_full_depth/zinb_expected
+    easysci_de_run: transfer_finetuned_decoders/zinb_expected
+    count_test_run: transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+    min_support: 3
+    min_abs_log2_fold_change: 1
+
+  # Calibration of SpliceVI's posterior expected FDR (evaluate/fdr_calibration/, the FDR calibration supplementary
+  # figure), from the paper's DS tables: the downsampled AB data against full depth, and EasySci against the unseen nuclei.
+  fdr_calibration:
+    levels: [0.01, 0.05, 0.1, 0.2]           # expected FDR levels
+    support: [0, 1, 3, 10]                   # read-support minimums (metacells with reads in the less-observed type)
+    min_proba: 0.5                           # junctions_p50.tsv.gz keeps proba_ds >= this, or significant at a level
+    p_bins: [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99, 1.0001]   # proba_ds bins of the reliability tables (left-closed)
+    reliability_support: [0, 3]              # reliability.tsv
+    reliability_v2_support: [0, 3, 10]       # reliability_v2.tsv (the figure's)
+    min_full_reads: 20                       # reference B, downsampled AB: full-depth ATSE reads in each cell type
+    min_unseen_reads: 5                      # reference B, EasySci: unseen-nuclei ATSE reads in each cell type
+    delta_psi: 0.1                           # reference B: true when sign(SpliceVI dPSI) x reference dPSI >= this; also
+                                             # the |intron dPSI| a full-depth LeafCutter junction needs (reference A)
+    leafcutter_fdr: 0.05                     # reference A: cluster p.adjust below this
+    min_scored_per_pair: 10                  # per-pair false shares: pairs with at least this many scored junctions
+    downsampled_pairs: 45
+    reference_a_check_run: baseline_sample   # the downsampled AB scoring's run that reference A must reproduce
+    # The DS runs read, in evaluate/splicevi_de_ds/<run>/<setting>: the run folder of each data set, and the setting
+    # folder of each DS setting (in this order in the tables).
+    de_ds_runs: {downsampled AB: downsampled_allen, EasySci: transfer_finetuned_decoders}
+    runs: {posterior sample: zinb_mean_and_posterior_sample, posterior mean: decoder_and_posterior_mean}
+    restore:                                 # restore_support / restore_pcut / reference_noise
+      support_minimums: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20]
+      proba_cutoffs: [0.9, 0.95, 0.97, 0.98, 0.99, 0.995, 0.999]
+      cutoff_support: 3
+      noise_support_minimums: [0, 3, 10]
+      noise_full_reads: [20, 50, 100, 200]
+    rare:                                    # rare_easysci.tsv
+      rare_units: 500                        # a rare cell type has fewer training metacells
+      support: [0, 3, 10]
+      proba_cutoffs: [0.95, 0.99]
+      cutoff_support: 3
+    # The null test (null_splits.py): within-type splits, the paper's DS settings with the seed reset before each test.
+    null_splits:
+      seed: 0                                # scvi.settings.seed, before every DS test
+      split_seed: 20261124                   # the split generator, restarted for every cell type
+      n_splits: 10
+      ds: {delta: 0.1, fdr_target: 0.2, norm_splicing_function: dm_posterior_sample, fix_depth_inputs: true}
+      levels: [0.01, 0.05, 0.1, 0.2]
+      support: [0, 1, 3, 10]
+      summary_support: [0, 3]
+      models:                                # the check pair of --check (one real pair of the paper's run)
+        ab: {check_pair: [Microglia, Oligodendrocytes]}
+        easysci: {check_pair: [Microglia, Purkinje_neurons]}
+      cell_types:
+        ab: [Excitatory_neurons, Inhibitory_neurons, DG_neurons, Astrocytes, Microglia]
+        easysci: [Cortical_projection_neurons, Oligodendrocytes, Astrocytes, Microglia, Purkinje_neurons]
+    # The paper's jobs ran on the io partition's AMD nodes; the null splits with 4 CPUs in the newer-PyTorch
+    # environment (paths.environments.python_gpu, on the CPU), the tables with 1 CPU in splicevi-env.
+    cpu: io
+
+  # The PSI prior strength (kappa) of DS (evaluate/psi_prior/, the PSI prior supplementary figure, panels a and c).
+  # Three settings: the TEST file of each atlas at full depth, and the AB TEST file thinned in memory to EasySci depth.
+  psi_prior:
+    settings:                      # setting -> the atlas of its TEST file and models, and the in-memory thinning
+      TMS: {atlas: TMS}
+      AB: {atlas: AB}
+      ABthin: {atlas: AB, thinned: {fraction: 0.011, replicate: 1}}
+    depth_names: {TMS: TMS full depth, AB: Allen full depth, ABthin: Allen thinned f 0.011}   # the figure's labels
+    # The in-memory thinning: binomial per read, the expression and splicing generators seeded with seed + replicate.
+    # The splicing generator first draws check_sample ATSE totals to check (this fixes the draw order).
+    thinning: {expression_seed: 20261103, splicing_seed: 20261003, check_sample: 200000}
+    # The Figure 4 DS settings. fix_depth_inputs false: the full-depth settings decode every cell at its own depth, as
+    # the paper's runs did (ABthin sets the depth inputs to the training mean itself, psi_prior.py setting_model).
+    differential_splicing: {fdr_target: 0.05, norm_splicing_function: dm_posterior_sample, fix_depth_inputs: false}
+    # The null test (null_splits.py): random halves of one cell type balanced by animal, n_splits per type.
+    null_splits:
+      n_types: 5                   # the best-sampled types: most TEST cells, among those with enough animals
+      min_animals: 4               # animals with at least min_cells_per_animal TEST cells of the type
+      min_cells_per_animal: 10
+      n_splits: 20
+      split_seed: 20261176         # split s uses split_seed + s
+      deltas: [0.1, 0.25]          # the first is the primary one
+      nominal_fdrs: [0.01, 0.02, 0.05, 0.1, 0.2, 0.3]
+      reading_fdrs: [0.05, 0.1]    # summarize.py null: calibrated = at most nominal at these
+    # The positive control (positive_control.py): pairs of the five types' indices, split 0's first halves.
+    positive_control:
+      pairs: {TMS: [[0, 1], [2, 3], [1, 2]], AB: [[0, 1], [1, 3], [2, 4]], ABthin: [[0, 1], [1, 3], [2, 4]]}
+    # Whether the prior reduces real differences between cell types (between_type_differences.py, summarize.py
+    # between_type_differences).
+    between_type_differences:
+      kappas: [0, 0.02, 0.05, 0.1]   # the first is the reference of the paired differences
+      min_type_cells: 50
+      min_predicted_cells: 10        # TEST cells of the type without reads on the ATSE
+      min_truth_reads: 20            # ATSE reads of the other cells of the type
+      train_min_reads: 20            # TRAIN pseudobulk: a type's ATSE reads for its PSI to count
+      train_min_types: 3             # junctions with at least this many such types
+      high_variance_quantile: 0.9    # the primary subset: the top decile of between-type variance
+      bootstrap: {n: 200, seed: 20261177}   # animals resampled
+      cell_batch: 1000               # cells decoded at a time
+    # The CPU types of the paper's jobs (the check script pins them, the scripts do not read them). Null test: per
+    # setting and kappa, the five types in order. All jobs had 8 CPUs.
+    cpu:
+      null_splits:
+        TMS: {"0": [v5, v4, v4, v4, v4], "0.02": [v4, v5, v4, v4, v4], "0.05": [v4, v3, v5, v4, v5], "0.1": [v4, v5, v4, v4, v4]}
+        AB: {"0": [v4, v6, v3, v4, v4], "0.02": [v3, v4, v4, v5, v4], "0.05": [v4, v4, v5, v5, v6], "0.1": [v6, v4, v4, v4, v4]}
+        ABthin: {"0": [v5, v5, v4, v4, v4], "0.02": [v4, v5, v4, v6, v4], "0.05": [v3, v4, v6, v4, v4], "0.1": [v4, v4, v5, v5, v4]}
+      between_type_differences:
+        TMS: {"0": v4, "0.02": v5, "0.05": v4, "0.1": v4}
+        AB: {"0": v3, "0.02": v5, "0.05": v3, "0.1": v4}
+        ABthin: {"0": v4, "0.02": v3, "0.05": v4, "0.1": v4}
+      positive_control: {TMS: v5, AB: v3, ABthin: v4}
+      between_type_summary: {TMS: v4, AB: v6, ABthin: v6}   # 4 CPUs
+
+  # How much of a cell's splicing is measured: ATSEs observed, reads, effective counts, detection by expression
+  # (evaluate/splicing_coverage/, the splicing coverage supplementary figure). TEST cells of TMS and AB, and EasySci v2.
+  splicing_coverage:
+    detection:                   # observed_atses.py detect
+      scale: 10000               # CP10k
+      bin_width: 0.5             # bins of log1p(CP10k): 0 (not detected), (0, 0.5], ..., (7.5, 8.0], > 8
+      max_expression: 8.0
+      cell_chunk: 500
+      integer_check_values: 100000   # rna X values checked to be integer counts
+    easysci:                     # observed_atses.py easysci: files in paths.data.easysci
+      nucleus_counts: splicing/nucleus_x_allen_junction.h5ad
+      membership: metacells/membership_1000_2026-10-24.tsv.gz
+    measured:                    # effective_counts_measured.py
+      seed: 20260925
+      read_bin_edges: [5, 10, 20, 50]   # bins of n >= 2 reads: 2-4, 5-9, 10-19, 20-49, 50+
+      read_bin_labels: ["2-4", "5-9", "10-19", "20-49", "50+"]
+      logit_rho_grid: [-9.0, 3.0, 0.2]  # grid of logit rho: lowest, highest, step
+      min_cells_per_atse: 200    # ATSEs observed in at least this many cells
+      loo_min_reads: 20          # the rest of the cell's tissue-cell type needs this many reads on the ATSE
+      loo_min_cells: 10          # and this many other observing cells
+      psi_clip: 1.0e-4
+      min_pairs_per_bin: 30      # an ATSE enters the within-ATSE fit with this many pairs in at least two bins
+      coordinate_sweeps: 30
+      all_or_none: 0.95          # a pair is all or none with at least this share of its reads on one junction
+      check_cells: 500           # cells on which the ATSE totals are checked
+      subsample: 10000           # cells for the expected all-or-none shares
+      subsample_chunk: 400
+      cell_chunk: 800
+      threads: 16                # torch threads of the paper's jobs
+    tables:                      # coverage_tables.py
+      panel_c_bins: [[1, 1], [2, 4], [5, 9], [10, 19], [20, 49], [50, 1000000000]]
+      panel_c_labels: ["1", "2-4", "5-9", "10-19", "20-49", "50+"]
+      panel_d_histogram: [100, 100000, 45]   # per-cell sums: log histogram from, to, bins (lower values in the first)
+      min_atses_per_bin: 20      # panel e: cells with at least this many ATSEs in the expression bin
+    # The paper's jobs (results can depend on the CPU type), each with single-threaded BLAS.
+    cpu: {counts: {TMS: v3, AB: v3}, detect: {TMS: v4, AB: v5}, measured: {TMS: v3, AB: v6},
+          model: {TMS: v3, AB: v6}, tables: v3}
+
+  # Known splicing switches across AB cell groups (evaluate/known_switches/): Figure 2a-b, the switch classes
+  # supplementary figure and the numbers about them. AB TEST cells, the three AB replicates.
+  known_switches:
+    # The ATSEs, each scored by one inclusion junction. primary: the positive controls of Figure 2a, with the other
+    # inclusion junction and the skipping junction (roles in the all-junction table). Gria2 flip / flop are mutually
+    # exclusive exons with no skipping junction, so the other exon's two junctions have the role "other".
+    atses:
+      - {set: primary, name: "Nrxn1 SS4", junction: chr17_90162433_90163791_-,
+         other_inclusion: chr17_90163881_90208322_-, skipping: chr17_90162433_90208322_-}
+      - {set: primary, name: "Nrxn2 SS4", junction: chr19_6509949_6513715_+,
+         other_inclusion: chr19_6513805_6516922_+, skipping: chr19_6509949_6516922_+}
+      - {set: primary, name: "Nrxn3 SS4", junction: chr12_90169091_90199146_+,
+         other_inclusion: chr12_90199236_90204510_+, skipping: chr12_90169091_90204510_+}
+      - {set: primary, name: "Gria2 flip/flop", junction: chr3_80689351_80690403_-,
+         other_inclusion: chr3_80690518_80692284_-, skipping: null}
+      - {set: primary, name: "Grin1 exon 5", junction: chr2_25310475_25311342_-,
+         other_inclusion: chr2_25311405_25313427_-, skipping: chr2_25310475_25313427_-}
+      - {set: primary, name: "Agrn z site", junction: chr4_156167506_156168545_-,
+         other_inclusion: chr4_156168569_156168732_-, skipping: chr4_156167506_156168732_-}
+      - {set: primary, name: "Agrn y site", junction: chr4_156169336_156169545_-,
+         other_inclusion: chr4_156169557_156169769_-, skipping: chr4_156169336_156169769_-}
+      - {set: secondary, name: "Gabrg2 exon 9", junction: chr11_41912591_41913969_-}
+      - {set: secondary, name: "Grm5 exon 8", junction: chr7_88075130_88116192_+}
+      - {set: secondary, name: "Nptn exon 2", junction: chr9_58582526_58618662_+}
+    # Every ATSE is decoded with all ATSEs of its fold hidden from the encoder.
+    atse_folds: {n_folds: 10, seed: 20260927}
+    decode_batch: 512                           # cells per forward pass
+    # Cell groups (cell_ontology_class without its cluster number) are compared between random halves of the TEST
+    # animals: predicted from half A, observed in half B.
+    donor_halves: {n_splits: 20, seed: 20261006}
+    min_cells_per_half: 10       # cells with >= 1 read on the ATSE a cell group needs in each half
+    min_groups: 3                # cell groups a split needs for the correlation across groups
+    min_sign_difference: 0.05    # |half-B difference| a pair of cell groups needs to count in the sign agreement
+    min_reads_per_cell: 5        # the per-cell measures use cells with at least this many reads on the ATSE
+    single_cell_atse: "Gria2 flip/flop"   # the ATSE of the single-cell calibration (Figure 2b)
+    min_cells_per_correlation: 6   # cells a per-cell correlation needs
+    size_bins: [100, 1000]       # cell groups by TRAIN + TEST cells: < 100, 100-1,000, > 1,000
+    all_junctions_min_splits: 10   # the all-junction table keeps groups that qualify in at least this many splits
+    replicates: [1, 2, 3]        # the AB replicates the summary tables combine
+    # Excitatory versus inhibitory neurons per animal (switch classes supplementary figure).
+    class_tests:
+      atses: ["Nrxn1 SS4", "Nrxn2 SS4", "Nrxn3 SS4", "Gria2 flip/flop"]
+      min_cells: 3                 # cells with >= 1 read an animal needs in each class (or region)
+      # Neuron classes by broad cell type, and hippocampal regions by cell group (CA1 / CA3 by prefix, DG exact).
+      classes: {excitatory: [EXCITATORY NEURON, HIPPOCAMPAL NEURON], inhibitory: [INHIBITORY NEURON]}
+      region_prefixes: [CA1, CA3]
+      region_exact: [DG]
+      region_contrasts: [[DG, CA1], [CA3, CA1]]   # counted (animals with enough cells in both), not tested
+    coverage_min_cells: 20       # the coverage table describes cell groups with at least this many observing cells
+    # Every junction of every ATSE (score_every_atse.py, the genome-wide imputation supplementary figure).
+    every_atse:
+      train_read_chunk: 50000000   # TRAIN reads summed in chunks of this many values (the summation order of the paper)
+      min_valid_imputed: 30        # splits x replicates with a valid r a junction needs
+      min_valid_ceiling: 10        # splits with a valid ceiling r
+      min_sd_observed: 0.05        # a junction varies: median over splits of the SD of observed PSI across groups
+      # Upper edges of the bins of the varying junctions by that SD (S_impute_all b and the ledger): the first bin
+      # starts at min_sd_observed, the last has no upper edge
+      sd_bin_edges: {Low: 0.10, Mid: 0.20, High: null}
+      # The paper's jobs (4 CPUs), in an environment with numpy 2.4 and PyTorch 2.11: decode per replicate, score on
+      # the io partition's AMD nodes.
+      cpu: {decode: {1: v5, 2: v3, 3: v3}, score: io}
+    # The CPU type, threads and memory of the paper's jobs (results depend slightly on the CPU type). The check
+    # scripts pin them with SLURM, the scripts do not read them.
+    cpu: {score: {1: v6, 2: v4, 3: v3}, all_junctions: {1: v4}}
+    threads: {score: 8, all_junctions: 4}
+    memory_gb: {score: 50, all_junctions: 50}   # measured peaks 38-39 GB
+
+  # Tissue-cell type populations held out of training (Figure 2c, evaluate/held_out_populations/), TMS. Each held-out
+  # population is scored on its TEST cells with the models trained without it
+  # (training.splicevi.tms_without_held_out_population) and compared with TRAIN pseudobulks of other populations.
+  held_out_populations:
+    # Per key (used in the output file names), the held-out tissue | broad cell type and the population of the same
+    # broad cell type in another tissue named before scoring as its closest relative (null when none was named).
+    populations:
+      spleenB: {population: "Spleen | B CELL", named_relative: "Marrow | B CELL"}
+      heartEndo: {population: "Heart | ENDOTHELIAL CELL", named_relative: null}
+      diaphMuscle: {population: "Diaphragm | SKELETAL MUSCLE CELL",
+                    named_relative: "Limb_Muscle | SKELETAL MUSCLE CELL"}
+      tongueKera: {population: "Tongue | KERATINOCYTE", named_relative: "Skin | KERATINOCYTE"}
+    seeds: [1, 2, 3]           # training seed i = replicate i of training.splicevi (tms and the held-out models)
+    # Every junction is decoded with all ATSEs of its fold hidden from the encoder (the folds of the known switches).
+    atse_folds: {n_folds: 10, seed: 20260927}
+    decode_batch: 256          # cells per forward pass
+    min_test_reads: 20         # a junction is scored when its ATSE has at least this many TEST reads in the population
+    read_groups: 5             # equal groups of scored junctions by TEST reads (the tables name them r_fifth1-5)
+    atse_bootstrap: {n: 1000, seed: 20261003}   # resampling ATSEs (junctions of one ATSE stay together)
+    cell_bootstrap: {n: 1000, seed: 20261006}   # resampling the population's TEST cells
+    null_seed: 20261115        # the random TRAIN cell of another population each held-out cell is decoded from
+    # SpliceVI beats the best pseudobulk from other populations when the 95% ATSE-bootstrap interval of the difference
+    # lies above 0. The result holds when it does in at least this many populations in every seed.
+    min_populations_beaten: 3
+    oracle_thresholds: [20, 50, 100, 200, 500, 1000]   # TEST-read thresholds of the oracle comparison
+    # The CPU type of the paper's jobs per population and seed (results depend slightly on the CPU type). The check
+    # scripts pin them with SLURM, the scripts do not read them. For seed 1 they are those of the scoring whose tables
+    # Figure 2c reads.
+    cpu:
+      score: {spleenB: {1: v5, 2: v5, 3: v5}, heartEndo: {1: v6, 2: v4, 3: v4},
+              diaphMuscle: {1: v5, 2: v6, 3: v6}, tongueKera: {1: v6, 2: v6, 3: v6}}
+      random_cell: {spleenB: {1: v6, 2: v6, 3: v5}, heartEndo: {1: v4, 2: v4, 3: v4},
+                    diaphMuscle: {1: v5, 2: v4, 3: v4}, tongueKera: {1: v4, 2: v6, 3: v6}}
+    threads: 8
+    memory_gb: {score: 92, random_cell: 80}   # measured peaks 73 and 63 GB
+
+  # Within-type prediction (Supplementary Figure on within-type prediction, evaluate/within_type/), TMS and AB, with
+  # the SpliceVI replicate given and the matched scVI model. A group is one tissue-cell type and one junction.
+  within_type:
+    replicate: 1                 # the SpliceVI replicate scored (and named in the output files)
+    min_test_cells_per_type: 200  # tissue-cell types scored: at least this many TEST cells
+    min_cells_per_group: 10      # groups scored: at least this many observing cells (TEST, and TRAIN in the CV)
+    atse_folds: {n_folds: 10, seed: 20260927}   # every entry is decoded with its ATSE's fold hidden from the encoder
+    decode_batch: 512            # cells per forward pass
+    # One generator: first the mouse-bootstrap resamples, then the shuffled controls (predictions permuted among the
+    # cells of each group), in the order the predictors are scored.
+    bootstrap: {n: 1000, seed: 20261003}
+    donor_halves_seed: 20261003  # TRAIN animals split in halves: the ridges and neighbors are fitted on half A and
+                                 # their settings chosen by the score on half B
+    # Per-cell quality covariates: log library size, log detected genes, log observed junctions, Scrublet doublet score.
+    scrublet: {threshold: 0.25, random_state: 0}
+    qc_regression_ridge: 1.0e-6  # added to the per-junction regression on the quality covariates
+    # Ridge regressions per junction (weighted by ATSE reads) on a representation of the cells, penalty by CV.
+    ridge_lambdas: [1, 10, 100, 1000, 10000]
+    min_entries_per_ridge: 5     # junctions with fewer TRAIN entries get no ridge (prediction = TRAIN type pseudobulk)
+    # Expression neighbors in the scVI latent: the read-pooled PSI of the k nearest TRAIN cells of the same type,
+    # shrunk toward the TRAIN type pseudobulk with kappa pseudo-reads. k and kappa by CV, and the reference setting
+    # (the 50 nearest cells) scored beside it.
+    neighbors: {k: [50, 200, 500], kappa: [5, 20], reference: {k: 50, kappa: 5}}
+    neighbor_query_batch: 1024  # query cells per neighbor search
+    # The random subset of TRAIN cells the ridges and their CV use in score_within_type.py (where an atlas asks for
+    # one): about ridge_fit_cells cells, drawn per tissue-cell type in proportion to its size.
+    ridge_fit_seed: 20261003
+    min_fit_cells_per_type: 10
+    # Per atlas, the label in the tables and file names, and the size of that subset (null = all TRAIN cells).
+    atlases:
+      tms: {label: TMS, ridge_fit_cells: null, paper_shuffle_levels: 1}
+      allen: {label: AB, ridge_fit_cells: 20000, paper_shuffle_levels: 3}
+    # The paper's runs drew more shuffles from the same generator: one per cell-group level of each shuffle (AB: type,
+    # subclass and cluster; paper_shuffle_levels above) and those of a second SpliceVI model (both steps; and in the
+    # first step also SpliceVI's own, as the second step now scores SpliceVI). Drawing and discarding them gives the
+    # paper's shuffled controls exactly: the models skipped before the first step's quality-only predictor and after
+    # the second step's SpliceVI.
+    paper_skipped_models: {decode: 2, score: 1}
+    # The CPU type, threads and memory of the paper's jobs (results depend slightly on them). The check scripts pin
+    # them with SLURM, the scripts do not read them.
+    cpu: {decode: {tms: v6, allen: v5}, score: {tms: v6, allen: v6}}
+    threads: {decode: 8, score: 16}
+    memory_gb: {decode: {tms: 85, allen: 211}, score: {tms: 103, allen: 273}}   # measured peaks 68 / 169, 82 / 218 GB
+
+# The ledger (ledger/build_ledger.py): which of an evaluation's results a number of the paper reports, where an
+# evaluation's settings do not already say it.
+ledger:
+  known_switches:
+    # The two Agrn sites vary little across cell groups. The other five positive controls are summarized together.
+    agrn_sites: ["Agrn z site", "Agrn y site"]
+    # The neuron class with the higher PSI in most mice, per ATSE of the class tests (the direction the paper reports)
+    higher_class: {"Nrxn1 SS4": inhibitory, "Nrxn2 SS4": inhibitory, "Nrxn3 SS4": inhibitory,
+                   "Gria2 flip/flop": excitatory}

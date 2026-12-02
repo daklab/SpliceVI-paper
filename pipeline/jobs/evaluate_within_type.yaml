@@ -1,0 +1,59 @@
+# Jobs of evaluate within type (pipeline/catalog.py describes the fields)
+
+- name: within_type_decode_tms
+  step: evaluate
+  needs:
+  - build_tms
+  command: python evaluate/within_type/decode_and_score_quality.py --atlas tms --model_dir {model:tms/1} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/within_type
+  cpus: 8
+  memory_gb: 72
+  time: '2:00:00'
+  environments:
+  - python
+  threads: 8
+  cpu: '{setting:evaluation.within_type.cpu.decode.tms}'
+- name: within_type_score_tms
+  step: evaluate
+  needs:
+  - within_type_decode_tms
+  command: python evaluate/within_type/score_within_type.py --atlas tms --scvi_dir {model:scvi_tms/1} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/within_type
+  cpus: 16
+  memory_gb: 122
+  time: '2:00:00'
+  environments:
+  - python
+  threads: 16
+  cpu: '{setting:evaluation.within_type.cpu.score.tms}'
+- name: within_type_decode_allen
+  step: evaluate
+  needs:
+  - build_allen
+  command: python evaluate/within_type/decode_and_score_quality.py --atlas allen --model_dir {model:allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/within_type
+  cpus: 8
+  memory_gb: 129
+  time: '3:00:00'
+  environments:
+  - python
+  threads: 8
+  cpu: '{setting:evaluation.within_type.cpu.decode.allen}'
+- name: within_type_score_allen
+  step: evaluate
+  needs:
+  - within_type_decode_allen
+  command: python evaluate/within_type/score_within_type.py --atlas allen --scvi_dir {model:scvi_allen/1} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/within_type
+  cpus: 16
+  memory_gb: 226
+  time: '3:00:00'
+  environments:
+  - python
+  threads: 16
+  cpu: '{setting:evaluation.within_type.cpu.score.allen}'

@@ -1,0 +1,286 @@
+# Jobs of figures (pipeline/catalog.py describes the fields)
+
+- name: figure_1
+  step: figures
+  needs:
+  - export_counts
+  - presence_content_umaps
+  - score_fair_test_inside
+  - score_fair_test_more
+  - score_latents_leafletfa_live
+  - score_latents_record
+  - score_latents_replicates
+  command: python figures/make_figures.py --run_id {run_id} --figure 1
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_2
+  step: figures
+  needs:
+  - held_out_summaries
+  - knn_per_type
+  - read_seeds
+  - score_held_out
+  - score_switches
+  - within_type_score_allen
+  - within_type_score_tms
+  command: python figures/make_figures.py --run_id {run_id} --figure 2
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_3
+  step: figures
+  needs:
+  - downsample_allen
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - figure3_example_decode
+  - figure3_example_tables
+  - figure4_confirmed
+  - precision_curves_count_test
+  - precision_curves_leafcutter
+  - score_de_fold_changes
+  - score_ds_at_equal_precision
+  - score_ds_by_read_support
+  - score_full_depth
+  - transfer_by_pair_group
+  - transfer_closer_to_easysci
+  command: python figures/make_figures.py --run_id {run_id} --figure 3
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_4
+  step: figures
+  needs:
+  - example_atse_diagrams_figure4
+  - figure4_confirmed
+  - figure4_tables
+  - validate_ds_count_test__transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_ds_count_test__transfer_finetuned_decoders__decoder_and_posterior_mean_support3
+  - validate_ds_count_test__transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - validate_ds_count_test__transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
+  - validate_ds_easysci_only__decoder_and_posterior_mean_support3
+  - validate_ds_easysci_only__zinb_mean_and_posterior_sample_support3
+  - validate_ds_joint_allen_easysci__decoder_and_posterior_mean_support3
+  - validate_ds_joint_allen_easysci__zinb_mean_and_posterior_sample_support3
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean_support3
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
+  - validate_ds_transfer_finetuned_encoders__decoder_and_posterior_mean
+  - validate_ds_transfer_finetuned_encoders__zinb_mean_and_posterior_sample
+  command: python figures/make_figures.py --run_id {run_id} --figure 4
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_molecules
+  step: figures
+  needs:
+  - coverage_tables
+  - export_counts
+  - observed_counts
+  - observed_detect
+  - observed_easysci
+  command: python figures/make_figures.py --run_id {run_id} --figure S_molecules
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_kappa
+  step: figures
+  needs:
+  - score_ds_at_equal_precision
+  - score_ds_by_read_support
+  - summarize_null_and_figure_tables
+  command: python figures/make_figures.py --run_id {run_id} --figure S_kappa
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_leafletfa_programs
+  step: figures
+  needs:
+  - score_latents_leafletfa_live
+  - score_latents_record
+  command: python figures/make_figures.py --run_id {run_id} --figure S_leafletfa_programs
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_umaps_tms
+  step: figures
+  needs:
+  - presence_content_umaps
+  - score_latents_leafletfa_live
+  - score_latents_record
+  command: python figures/make_figures.py --run_id {run_id} --figure S_umaps_tms
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_umaps_allen
+  step: figures
+  needs:
+  - presence_content_umaps
+  - score_latents_leafletfa_live
+  - score_latents_record
+  command: python figures/make_figures.py --run_id {run_id} --figure S_umaps_allen
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_detection_share
+  step: figures
+  needs:
+  - detection_share
+  command: python figures/make_figures.py --run_id {run_id} --figure S_detection_share
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_within_type
+  step: figures
+  needs:
+  - within_type_score_allen
+  - within_type_score_tms
+  command: python figures/make_figures.py --run_id {run_id} --figure S_within_type
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_switch_classes
+  step: figures
+  needs:
+  - score_all_junctions
+  - switch_summaries
+  command: python figures/make_figures.py --run_id {run_id} --figure S_switch_classes
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_loco_detail
+  step: figures
+  needs:
+  - read_seeds
+  - score_held_out
+  - score_random_cell
+  command: python figures/make_figures.py --run_id {run_id} --figure S_loco_detail
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_slain1
+  step: figures
+  needs:
+  - slain1_imputed_summary
+  - slain1_tables
+  command: python figures/make_figures.py --run_id {run_id} --figure S_slain1
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_latent_overlap
+  step: figures
+  needs:
+  - latent_depth_score
+  command: python figures/make_figures.py --run_id {run_id} --figure S_latent_overlap
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_impute_all
+  step: figures
+  needs:
+  - every_atse_score
+  command: python figures/make_figures.py --run_id {run_id} --figure S_impute_all
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_fdr_calibration
+  step: figures
+  needs:
+  - calibration_subsets
+  command: python figures/make_figures.py --run_id {run_id} --figure S_fdr_calibration
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_dsde_settings
+  step: figures
+  needs:
+  - score_full_depth
+  - validate_de_transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_de_transfer_finetuned_decoders__zinb_expected
+  - validate_de_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - validate_de_transfer_finetuned_decoders__zinb_posterior_sample
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  command: python figures/make_figures.py --run_id {run_id} --figure S_dsde_settings
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_easysci_data
+  step: figures
+  needs:
+  - easysci_umap
+  - example_atse_diagrams_figure4
+  - figure4_tables
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean_support3
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
+  command: python figures/make_figures.py --run_id {run_id} --figure S_easysci_data
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python
+- name: figure_S_easysci_validation
+  step: figures
+  needs:
+  - figure4_confirmed
+  - figure4_tables
+  - transfer_by_pair_group
+  - validate_ds_count_test__transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_ds_count_test__transfer_finetuned_decoders__decoder_and_posterior_mean_support3
+  - validate_ds_count_test__transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - validate_ds_count_test__transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
+  - validate_ds_easysci_only__decoder_and_posterior_mean_support3
+  - validate_ds_easysci_only__zinb_mean_and_posterior_sample_support3
+  - validate_ds_joint_allen_easysci__decoder_and_posterior_mean_support3
+  - validate_ds_joint_allen_easysci__zinb_mean_and_posterior_sample_support3
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean
+  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean_support3
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
+  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
+  - validate_ds_transfer_finetuned_encoders__decoder_and_posterior_mean
+  - validate_ds_transfer_finetuned_encoders__zinb_mean_and_posterior_sample
+  command: python figures/make_figures.py --run_id {run_id} --figure S_easysci_validation
+  cpus: 2
+  memory_gb: 2
+  time: 0:30:00
+  environments:
+  - python

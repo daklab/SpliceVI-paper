@@ -1,0 +1,216 @@
+# Jobs of evaluate downsampled allen (pipeline/catalog.py describes the fields)
+
+- name: score_full_depth
+  step: evaluate
+  needs:
+  - dsde_downsampled_allen__decoder_and_posterior_mean
+  - dsde_downsampled_allen__zinb_expected
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - dsde_downsampled_allen__zinb_posterior_sample
+  - dsde_downsampled_allen_full_depth__decoder_and_posterior_mean
+  - dsde_downsampled_allen_full_depth__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/downsampled_allen/score_against_full_depth.py --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --mdata {run}/data/downsampled_allen/mdata/thinned.h5mu
+    --out_dir {run}/evaluate/downsampled_allen/scores --splicevi thinned_default={run}/evaluate/splicevi_de_ds/downsampled_allen/decoder_and_posterior_mean
+    thinned_zinbmean_dmsample={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample thinned_zinbsample={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_posterior_sample
+    thinned_zinbexpected={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_expected full_default={run}/evaluate/splicevi_de_ds/downsampled_allen_full_depth/decoder_and_posterior_mean
+    full_zinbmean_dmsample={run}/evaluate/splicevi_de_ds/downsampled_allen_full_depth/zinb_mean_and_posterior_sample
+  cpus: 2
+  memory_gb: 1
+  time: 0:30:00
+  cpu: '{setting:evaluation.downsampled_allen.full_depth_scores.cpu}'
+  environments:
+  - python
+- name: score_ds_by_read_support
+  step: evaluate
+  needs:
+  - dsde_downsampled_allen__decoder_and_posterior_mean
+  - dsde_downsampled_allen__zinb_expected
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - dsde_downsampled_allen__zinb_posterior_sample
+  - dsde_downsampled_allen_full_depth__decoder_and_posterior_mean
+  - dsde_downsampled_allen_full_depth__zinb_mean_and_posterior_sample
+  - dsde_downsampled_allen_psi_prior__decoder_and_posterior_mean
+  - dsde_downsampled_allen_psi_prior__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/downsampled_allen/score_ds_by_read_support.py --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --mdata {run}/data/downsampled_allen/mdata/thinned.h5mu
+    --out_dir {run}/evaluate/downsampled_allen/paper_tables --splicevi baseline_mean={run}/evaluate/splicevi_de_ds/downsampled_allen/decoder_and_posterior_mean
+    baseline_sample={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample prior0.1_mean={run}/evaluate/splicevi_de_ds/downsampled_allen_psi_prior/decoder_and_posterior_mean
+    prior0.1_sample={run}/evaluate/splicevi_de_ds/downsampled_allen_psi_prior/zinb_mean_and_posterior_sample full_mean={run}/evaluate/splicevi_de_ds/downsampled_allen_full_depth/decoder_and_posterior_mean
+    full_sample={run}/evaluate/splicevi_de_ds/downsampled_allen_full_depth/zinb_mean_and_posterior_sample
+  cpus: 2
+  memory_gb: 1
+  time: 0:30:00
+  cpu: '{setting:evaluation.downsampled_allen.figure_tables.cpu}'
+  environments:
+  - python
+- name: score_ds_at_equal_precision
+  step: evaluate
+  needs:
+  - dsde_downsampled_allen__decoder_and_posterior_mean
+  - dsde_downsampled_allen__zinb_expected
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - dsde_downsampled_allen__zinb_posterior_sample
+  - dsde_downsampled_allen_full_depth__decoder_and_posterior_mean
+  - dsde_downsampled_allen_full_depth__zinb_mean_and_posterior_sample
+  - dsde_downsampled_allen_psi_prior__decoder_and_posterior_mean
+  - dsde_downsampled_allen_psi_prior__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/downsampled_allen/score_ds_at_equal_precision.py --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --mdata {run}/data/downsampled_allen/mdata/thinned.h5mu
+    --out_dir {run}/evaluate/downsampled_allen/paper_tables --splicevi baseline_mean={run}/evaluate/splicevi_de_ds/downsampled_allen/decoder_and_posterior_mean
+    baseline_mean_obs10={run}/evaluate/splicevi_de_ds/downsampled_allen/decoder_and_posterior_mean:10 baseline_sample={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample
+    baseline_sample_obs3={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample:3 prior0.1_mean={run}/evaluate/splicevi_de_ds/downsampled_allen_psi_prior/decoder_and_posterior_mean
+    prior0.1_sample={run}/evaluate/splicevi_de_ds/downsampled_allen_psi_prior/zinb_mean_and_posterior_sample prior0.1_sample_obs3={run}/evaluate/splicevi_de_ds/downsampled_allen_psi_prior/zinb_mean_and_posterior_sample:3
+  cpus: 2
+  memory_gb: 1
+  time: 0:30:00
+  cpu: '{setting:evaluation.downsampled_allen.figure_tables.cpu}'
+  environments:
+  - python
+- name: score_de_fold_changes
+  step: evaluate
+  needs:
+  - dsde_downsampled_allen__decoder_and_posterior_mean
+  - dsde_downsampled_allen__zinb_expected
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - dsde_downsampled_allen__zinb_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/downsampled_allen/score_de_fold_changes.py --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --out_dir {run}/evaluate/downsampled_allen/paper_tables
+    --splicevi decoder={run}/evaluate/splicevi_de_ds/downsampled_allen/decoder_and_posterior_mean zinb_posterior_mean={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample
+    zinb_posterior_sample={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_posterior_sample zinb_expected={run}/evaluate/splicevi_de_ds/downsampled_allen/zinb_expected
+  cpus: 2
+  memory_gb: 1
+  time: 0:30:00
+  cpu: '{setting:evaluation.downsampled_allen.figure_tables.cpu}'
+  environments:
+  - python
+- name: count_test_downsampled__{task}
+  step: evaluate
+  for:
+    task:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+    - '6'
+    - '7'
+    - '8'
+  needs:
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/easysci/count_test.py test --pseudobulk_dir {run}/evaluate/downsampled_allen/pairs_thinned --out_dir
+    {run}/evaluate/downsampled_allen/count_test --n_tasks 9 --task {task}
+  cpus: 1
+  memory_gb: 1
+  time: 0:30:00
+  cpu: '{setting:evaluation.downsampled_allen.precision_curves.count_test.cpu}'
+  environments:
+  - python
+- name: precision_curves_leafcutter
+  step: evaluate
+  needs:
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  - score_ds_by_read_support
+  command: python evaluate/downsampled_allen/precision_curves.py leafcutter --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --splicevi_de_ds_dir {run}/evaluate/splicevi_de_ds
+    --figure_tables_dir {run}/evaluate/downsampled_allen/paper_tables --out_dir {run}/evaluate/downsampled_allen/curves
+  cpus: 1
+  memory_gb: 16
+  time: 0:15:00
+  cpu: io
+  environments:
+  - python
+- name: precision_curves_count_test
+  step: evaluate
+  needs:
+  - count_test_downsampled
+  - precision_curves_leafcutter
+  - pseudobulk_downsampled_full
+  - score_ds_at_equal_precision
+  command: python evaluate/downsampled_allen/precision_curves.py count_test --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --figure_tables_dir {run}/evaluate/downsampled_allen/paper_tables --count_test_dir {run}/evaluate/downsampled_allen/count_test
+    --leafcutter_summary {run}/evaluate/downsampled_allen/curves/fig3e_leafcutter_curve_summary.tsv --out_dir {run}/evaluate/downsampled_allen/count_test
+  cpus: 1
+  memory_gb: 16
+  time: 0:15:00
+  cpu: io
+  environments:
+  - python
+- name: count_test_followups
+  step: evaluate
+  needs:
+  - count_test_downsampled
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/downsampled_allen/count_test_followups.py --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --splicevi_de_ds_dir {run}/evaluate/splicevi_de_ds
+    --downsampled_mdata {run}/data/downsampled_allen/mdata/thinned.h5mu --count_test_dir {run}/evaluate/downsampled_allen/count_test
+    --out_dir {run}/evaluate/downsampled_allen/count_test/followups
+  cpus: 1
+  memory_gb: 16
+  time: '1:00:00'
+  cpu: io
+  environments:
+  - python
+- name: figure3_example_tables__{step}
+  step: evaluate
+  for:
+    step:
+    - candidates
+    - statistics
+    - locus
+  needs:
+  - build_downsampled_mudata
+  - downsample_allen
+  - dsde_downsampled_allen__zinb_mean_and_posterior_sample
+  - leafcutter_downsampled_full
+  - leafcutter_downsampled_thinned
+  - pseudobulk_downsampled_full
+  - pseudobulk_downsampled_thinned
+  command: python evaluate/downsampled_allen/figure3_example.py {step} --downsampled_mdata {run}/data/downsampled_allen/mdata/thinned.h5mu
+    --downsampled_splicing {run}/data/downsampled_allen/sim/thinned_splice.h5ad --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full
+    --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned --splicevi_de_ds_dir {run}/evaluate/splicevi_de_ds
+    --out_dir {run}/evaluate/downsampled_allen/figure3_example
+  cpus: 1
+  memory_gb: 10
+  time: '1:00:00'
+  cpu: io
+  environments:
+  - python
+- name: figure3_example_decode
+  step: evaluate
+  needs:
+  - build_downsampled_mudata
+  command: python evaluate/downsampled_allen/figure3_example.py decode --downsampled_mdata {run}/data/downsampled_allen/mdata/thinned.h5mu
+    --full_depth_mdata {run}/data/downsampled_allen/mdata/full.h5mu --model_dir {model:downsampled_allen/1} --out_dir
+    {run}/evaluate/downsampled_allen/figure3_example
+  cpus: 4
+  memory_gb: 46
+  time: '1:00:00'
+  cpu: '{setting:evaluation.downsampled_allen.figure3_example.cpu.decode}'
+  environments:
+  - python

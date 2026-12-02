@@ -1,0 +1,168 @@
+# The tables the ledger's numbers are computed from (ledger/build_ledger.py), one group per rule module of
+# ledger/rules/, and the group summaries: the small tables ledger/summarize_inputs.py takes from the large files of the
+# other groups (model-ready data, MuData, the EasySci build, the genome annotation, the saved models), which the rules
+# read instead of those files. A relative path is inside the run's output folder (<output_root>/<run id>/, see
+# paths.yaml); an absolute path (from an overlay that points at the files the paper was made from) is used as it is. A
+# comment names the producing script on this branch.
+#
+# Placeholders such as {ds} (TMS | AB) are filled in by the rule that reads the table.
+
+sources:
+  data:                        # data/ and the input folders of paths.yaml, {split} = train_70_30 | test_30_70
+    # data/build_mudata.py: the TMS and AB train / test MuData
+    tms_split: data/tms/{split}_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    allen_split: data/allen/{split}_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    # Inputs: the model-ready splicing data, and outputs of the preprocessing that made it
+    model_ready_splicing: "{paths[data][model_ready]}/splice_adata_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5ad"
+    cells_after_qc: "{paths[data][model_ready]}/splice_adata_aligned_2026-05-27.h5ad"         # before the filters
+    singleton_junctions: "{paths[data][model_ready]}/singleton_junctions.tsv"                # dropped singleton junctions
+    pooled_junction_matrix: "{paths[data][atse_catalog]}/junction_processing_20260511/anndatas/merged_anndata.h5ad"
+    # train/train_splicevi_group.py (groups tms and allen, replicate 1) and train/train_transfer.py --model
+    # finetuned_decoders (the model also holds its fine-tuning record, which easysci_transfer reads)
+    tms_model: train/tms/rep1/model.pt
+    allen_model: train/allen/rep1/model.pt
+    transfer_model: train/transfer_finetuned_decoders/model.pt
+    # Inputs: the EasySci build (junction table with the liftover and alignment checks, nucleus -> metacell, the
+    # training-nuclei metacells) and GENCODE vM19
+    easysci_junction_counts: "{paths[data][easysci]}/splicing/nucleus_x_allen_junction.h5ad"
+    easysci_membership: "{paths[data][easysci]}/metacells/membership_1000_2026-10-24.tsv.gz"
+    easysci_training_splicing: "{paths[data][easysci]}/model_ready/easysci_v2_splice_model_ready_in80_1000_2026-10-24.h5ad"
+    genome_annotation: "{paths[data][genome_annotation]}/genes/genes.gtf"
+
+  splicing_coverage:           # evaluate/splicing_coverage/
+    easysci_summary: evaluate/splicing_coverage/tables/panel_a_easysci_v2_summary.tsv      # observed_atses.py easysci
+    easysci_nuclei: evaluate/splicing_coverage/tables/panel_a_easysci_v2_nucleus.tsv.gz    # observed_atses.py easysci
+    easysci_metacells: evaluate/splicing_coverage/tables/panel_a_easysci_v2_metacell.tsv.gz   # observed_atses.py easysci
+    effective_counts: evaluate/splicing_coverage/tables/panel_c.tsv                        # coverage_tables.py
+
+  latents:                     # evaluate/latents/, {ds} = TMS | AB
+    knn: evaluate/latents/tables/knn.tsv                                         # score_latents.py --tables record
+    knn_replicates: evaluate/latents/tables/knn_replicates.tsv                   # score_latents.py --tables replicates
+    planted_replicates: evaluate/latents/tables/planted_replicates.tsv           # score_latents.py --tables replicates
+    knn_per_type_summary: evaluate/latents/knn_per_type/knn_per_type_{ds}_summary.tsv   # knn_per_type.py
+    input_coverage: evaluate/latents/fair_test/review_tuvi_coverage_{ds}.tsv     # fair_test_atses.py
+    input_eligible: evaluate/latents/fair_test/events_{ds}_TU_eligible.csv       # fair_test_atses.py
+    input_shifted: evaluate/latents/fair_test/events_{ds}_TU.csv                 # fair_test_atses.py
+    input_more: evaluate/latents/fair_test/planted_tu_events_more.tsv            # score_fair_test.py more
+    draws_auroc: evaluate/latents/fair_test/draws/draws_auroc.tsv                # score_fair_test.py draws
+    draws_summary: evaluate/latents/fair_test/draws/draws_summary.tsv            # score_fair_test.py draws
+    depth_overall: evaluate/latents/depth/{ds}_overall.tsv                       # latent_depth.py score
+    depth_per_type: evaluate/latents/depth/{ds}_per_type.tsv                     # latent_depth.py score
+    noise_ceiling_overall: evaluate/latents/noise_ceiling/{ds}_overall.tsv       # latent_noise_ceiling.py
+
+  known_switches:              # evaluate/known_switches/, {rep} = an AB replicate (evaluation.known_switches.replicates)
+    subclass: evaluate/known_switches/switches/s111_subclass_rep{rep}.tsv          # score_switches.py
+    cells: evaluate/known_switches/switches/s111_cells_rep{rep}.npz                # score_switches.py
+    switch_extra: evaluate/known_switches/switches/switch_extra.tsv                # switch_summaries.py
+    event_coverage: evaluate/known_switches/switches/event_coverage.tsv            # switch_summaries.py
+    weighting_check: evaluate/known_switches/switches/weighting_check.tsv          # switch_summaries.py
+    class_tests: evaluate/known_switches/switches/class_tests.tsv                  # switch_summaries.py
+    class_mouse_values: evaluate/known_switches/switches/class_mouse_values.tsv    # switch_summaries.py
+    per_junction: evaluate/known_switches/every_atse/per_junction.tsv.gz           # score_every_atse.py score
+    controls: evaluate/known_switches/every_atse/controls.tsv                      # score_every_atse.py score
+
+  held_out_populations:        # evaluate/held_out_populations/, {key} = a population of
+                               # evaluation.held_out_populations.populations, {seed} = a training seed
+    scores: evaluate/held_out_populations/rep{seed}/loco_{key}.tsv      # score_held_out.py, one folder per seed
+    random_cell: evaluate/held_out_populations/null/loco_null_{key}_rep{seed}.tsv   # score_random_cell.py
+    reading: evaluate/held_out_populations/reading.tsv                        # read_seeds.py
+    counts: evaluate/held_out_populations/heldout_counts.tsv                  # held_out_summaries.py
+
+  within_type:                 # evaluate/within_type/, {ds} = TMS | AB
+    scores: evaluate/within_type/{ds}_rep1_within_type_controls_ridge_partialqc.tsv     # score_within_type.py
+    quality_only: evaluate/within_type/{ds}_rep1_within_type_controls_qc.tsv            # decode_and_score_quality.py
+
+  psi_prior:                   # evaluate/psi_prior/, {ds} = TMS | AB
+    null_summary: evaluate/psi_prior/null_summary.tsv                            # summarize.py null
+    between_type_summary: evaluate/psi_prior/shrinkage/summary_{ds}.tsv          # summarize.py between_type_differences
+
+  downsampled_allen:           # data/downsample_allen.py and evaluate/downsampled_allen/
+    sim_qc: data/downsampled_allen/sim/sim_qc.tsv                                    # data/downsample_allen.py
+    sim_qc_by_type: data/downsampled_allen/sim/sim_qc_by_type.tsv                    # data/downsample_allen.py
+    donor_groups: data/downsampled_allen/sim/donor_groups.tsv                        # data/downsample_allen.py
+    feature_rates: data/downsampled_allen/sim/feature_rates.tsv.gz                   # data/downsample_allen.py
+    thinned_splicing: data/downsampled_allen/sim/thinned_splice.h5ad                 # data/downsample_allen.py
+    full_splicing: data/downsampled_allen/sim/full_splice.h5ad                       # data/downsample_allen.py
+    model: train/downsampled_allen/rep1/model.pt     # train/train_splicevi_group.py --group downsampled_allen
+    full_depth_samples: evaluate/downsampled_allen/pairs_full/{pair}/samples.tsv     # evaluate/pseudobulk/build_cell_type_pairs.py
+    scores: evaluate/downsampled_allen/scores/thinning_scores.tsv                    # score_against_full_depth.py
+    ds_by_read_support: evaluate/downsampled_allen/paper_tables/ds_precision_by_read_support.tsv          # score_ds_by_read_support.py
+    ds_by_read_support_by_pair: evaluate/downsampled_allen/paper_tables/ds_precision_by_read_support_by_pair.tsv   # score_ds_by_read_support.py
+    ds_real_by_pair: evaluate/downsampled_allen/paper_tables/ds_real_calls_by_pair.tsv                      # score_ds_by_read_support.py
+    ds_equal_precision: evaluate/downsampled_allen/paper_tables/ds_equal_precision.tsv                    # score_ds_at_equal_precision.py
+    de_fold_changes: evaluate/downsampled_allen/paper_tables/de_fold_change_scores.tsv                    # score_de_fold_changes.py
+    count_test_summary: evaluate/downsampled_allen/count_test/summary.tsv            # precision_curves.py count_test
+    count_test_strata: evaluate/downsampled_allen/count_test/followups/strata_A.tsv  # count_test_followups.py
+    # figure3_example.py decode and statistics
+    example_metacells: evaluate/downsampled_allen/figure3_example/fig3g_example_units.tsv.gz
+    example_statistics: evaluate/downsampled_allen/figure3_example/cacna1d_call_stats.tsv
+
+  significant_counts:          # evaluate/significant_counts/
+    counts: evaluate/significant_counts/call_counts.tsv              # significant_counts.py counts
+    extensions: evaluate/significant_counts/call_counts_ext.tsv      # significant_counts.py extensions
+
+  easysci:                     # evaluate/easysci/ and data/, {run} = a validation run (evaluation.easysci_validation.runs)
+    # validate_ds_junctions.py. The *_replicated names are the same tables, whose confirmed columns (replicated at
+    # 0.1) the paper read from a rerun of the validation that added them
+    validation: evaluate/easysci/validation/ds/{run}/ds_validation.tsv
+    validation_by_obs: evaluate/easysci/validation/ds/{run}/ds_validation_by_obs.tsv
+    validation_replicated: evaluate/easysci/validation/ds/{run}/ds_validation.tsv
+    validation_replicated_by_obs: evaluate/easysci/validation/ds/{run}/ds_validation_by_obs.tsv
+    ds_junctions: evaluate/easysci/validation/ds/{run}/ds_calls_fdr0.05.tsv.gz      # with --junction_table
+    # figure4_tables.py
+    cell_type_groups: evaluate/easysci/figure4_tables/cell_type_groups.tsv
+    cell_type_counts: evaluate/easysci/figure4_tables/cell_type_counts.tsv
+    pair_groups: evaluate/easysci/figure4_tables/pair_groups.tsv
+    sparsity: evaluate/easysci/figure4_tables/sparsity.tsv
+    leafcutter_by_pair: evaluate/easysci/figure4_tables/leafcutter_by_pair.tsv
+    leafcutter_vs_splicevi: evaluate/easysci/figure4_tables/leafcutter_vs_splicevi.tsv
+    leafcutter_vs_splicevi_dmsample: evaluate/easysci/figure4_tables/leafcutter_vs_splicevi_dmsample.tsv
+    example_trace: evaluate/easysci/figure4_tables/example_trace.tsv
+    # figure4_confirmed.py
+    untestable_size: evaluate/easysci/figure4_confirmed/fig4c_untestable_size/summary.tsv
+    untestable_replicated: evaluate/easysci/figure4_confirmed/fig4d_confirmed/summary.tsv
+    count_test_replicated: evaluate/easysci/figure4_confirmed/fig4e_confirmed/summary.tsv
+    scatter_annotations: evaluate/easysci/figure4_confirmed/unseen_confirmed/annotations.tsv
+    transfer_group_replicated: evaluate/easysci/figure4_confirmed/unseen_confirmed/transfer_group_confirmed.tsv
+    transfer_group_replicated_per_pair:
+      evaluate/easysci/figure4_confirmed/unseen_confirmed/transfer_group_confirmed_per_pair.tsv
+    transfer_pooled: evaluate/easysci/figure4_confirmed/unseen_confirmed/transfer_pooled.tsv
+    # The transfer models
+    leakage: evaluate/easysci/transfer/transfer_leakage.tsv                                  # transfer_closer_to_easysci.py
+    transfer_by_pair_group: evaluate/easysci/transfer/transfer_group_ds_per_pair.tsv         # transfer_by_pair_group.py
+    # train/train_transfer.py --model finetuned_encoders: the result record of the fine-tuned encoders (epochs run,
+    # best epoch). The fine-tuned decoders' epochs are read from the model's fine-tuning record (data.transfer_model).
+    frozen_decoder_result: train/transfer_finetuned_encoders/result.json
+    replay_cells: data/replay/allen_train_20k.h5mu                                           # data/make_replay_subset.py
+    # related_cell_types.py
+    neuron_neuron_ds: evaluate/easysci/related_cell_types/neuron_neuron_ds.tsv
+    related_per_pair: evaluate/easysci/related_cell_types/per_pair.tsv
+    # slain1_figure.py (step in the comment), slain1_imputed.py and example_gene_candidates.py
+    slain1_junction_annotation: evaluate/easysci/slain1/s198_junction_annotation.tsv        # annotation
+    slain1_de: evaluate/easysci/slain1/slain1_de.tsv                                         # expression
+    slain1_trace: evaluate/easysci/slain1/slain1_trace4.tsv                                  # trace
+    slain1_imputed_summary: evaluate/easysci/slain1/slain1_imputed_summary.tsv               # slain1_imputed.py summary
+    slain1_allen_groups: evaluate/easysci/slain1/slain1_allen_groups_v2.tsv                  # allen_groups
+    # The paper read two groups from the first version of this table, which holds the same values for them
+    slain1_allen_groups_first: evaluate/easysci/slain1/slain1_allen_groups_v2.tsv            # allen_groups
+    slain1_junction_psi: evaluate/easysci/slain1/slain1_junction_psi.tsv                     # specificity
+    slain1_allen_counterparts: evaluate/easysci/slain1/allen_counterparts.tsv                # example_gene_candidates.py atlas
+    # data/build_mudata.py: the AB file with every cell (training and test)
+    allen_mdata: data/allen/AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+
+  fdr_calibration:             # evaluate/fdr_calibration/
+    calls_table: evaluate/fdr_calibration/tables/calls_table.tsv          # calibration_tables.py junctions
+    null_summary: evaluate/fdr_calibration/null_splits/summary.tsv        # null_splits.py summarize
+
+  summaries:                   # ledger/summarize_inputs.py --part <area>, from the large files above;
+                               # {part} = data | easysci (the area that reads it), {depth} = thinned | full
+    row_counts: data/ledger_summaries/row_counts_{part}.tsv                            # the counted files
+    model_ready_counts: data/ledger_summaries/model_ready_counts.tsv                   # data.model_ready_splicing
+    easysci_junctions: data/ledger_summaries/easysci_junctions.tsv.gz                  # data.easysci_junction_counts
+    easysci_metacell_nuclei: data/ledger_summaries/easysci_metacell_nuclei.tsv.gz      # data.easysci_membership
+    easysci_training_cell_types: data/ledger_summaries/easysci_training_cell_types.tsv # data.easysci_training_splicing
+    cacna1d_exons: data/ledger_summaries/cacna1d_exons.tsv                             # data.genome_annotation
+    downsampled_obs: data/ledger_summaries/downsampled_obs_{depth}.tsv.gz              # downsampled_allen.*_splicing
+    transfer_finetune_history: data/ledger_summaries/transfer_finetune_history.tsv     # data.transfer_model
+    slain1_mature_oligodendrocytes: data/ledger_summaries/slain1_mature_oligodendrocytes.tsv   # easysci.allen_mdata
+    model_records: data/ledger_summaries/model_records_{part}.json   # the models; {part} also downsampled_allen

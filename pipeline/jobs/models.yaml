@@ -1,0 +1,109 @@
+# The job that links the saved models into the run (used instead of the train step)
+
+- name: link_saved_models
+  step: models
+  provides:
+  - allen/1
+  - allen/2
+  - allen/3
+  - allen_psi_prior/0.02/1
+  - allen_psi_prior/0.05/1
+  - allen_psi_prior/0.1/1
+  - allen_raw_psi_input/1
+  - allen_raw_psi_input/2
+  - allen_raw_psi_input/3
+  - downsampled_allen/1
+  - downsampled_allen_full_depth/1
+  - downsampled_allen_psi_prior/1
+  - easysci_only/1
+  - joint_allen_easysci/1
+  - scquint
+  - scvi_allen/1
+  - scvi_allen/2
+  - scvi_allen/3
+  - scvi_tms/1
+  - scvi_tms_figure1/1
+  - scvi_tms_figure1/2
+  - scvi_tms_figure1/3
+  - tms/1
+  - tms/2
+  - tms/3
+  - tms_psi_prior/0.02/1
+  - tms_psi_prior/0.05/1
+  - tms_psi_prior/0.1/1
+  - tms_raw_psi_input/1
+  - tms_raw_psi_input/2
+  - tms_raw_psi_input/3
+  - tms_without_held_out_population/diaphMuscle/1
+  - tms_without_held_out_population/diaphMuscle/2
+  - tms_without_held_out_population/diaphMuscle/3
+  - tms_without_held_out_population/heartEndo/1
+  - tms_without_held_out_population/heartEndo/2
+  - tms_without_held_out_population/heartEndo/3
+  - tms_without_held_out_population/spleenB/1
+  - tms_without_held_out_population/spleenB/2
+  - tms_without_held_out_population/spleenB/3
+  - tms_without_held_out_population/tongueKera/1
+  - tms_without_held_out_population/tongueKera/2
+  - tms_without_held_out_population/tongueKera/3
+  - transfer_finetuned_decoders/1
+  - transfer_finetuned_encoders/1
+  - trvi/AB
+  - trvi/TMS
+  - tuvi/AB
+  - tuvi/TMS
+  command: mkdir -p {run}/train/tms && ln -sfn {paths.saved_models}/splicevi_tms_rep1 {run}/train/tms/rep1 && mkdir -p {run}/train/tms
+    && ln -sfn {paths.saved_models}/splicevi_tms_rep2 {run}/train/tms/rep2 && mkdir -p {run}/train/tms && ln -sfn {paths.saved_models}/splicevi_tms_rep3
+    {run}/train/tms/rep3 && mkdir -p {run}/train/allen && ln -sfn {paths.saved_models}/splicevi_ab_rep1 {run}/train/allen/rep1
+    && mkdir -p {run}/train/allen && ln -sfn {paths.saved_models}/splicevi_ab_rep2 {run}/train/allen/rep2 && mkdir -p {run}/train/allen
+    && ln -sfn {paths.saved_models}/splicevi_ab_rep3 {run}/train/allen/rep3 && mkdir -p {run}/train/tms_raw_psi_input && ln
+    -sfn {paths.saved_models}/splicevi_tms_raw_psi_input_rep1 {run}/train/tms_raw_psi_input/rep1 && mkdir -p {run}/train/tms_raw_psi_input
+    && ln -sfn {paths.saved_models}/splicevi_tms_raw_psi_input_rep2 {run}/train/tms_raw_psi_input/rep2 && mkdir -p {run}/train/tms_raw_psi_input
+    && ln -sfn {paths.saved_models}/splicevi_tms_raw_psi_input_rep3 {run}/train/tms_raw_psi_input/rep3 && mkdir -p {run}/train/allen_raw_psi_input
+    && ln -sfn {paths.saved_models}/splicevi_ab_raw_psi_input_rep1 {run}/train/allen_raw_psi_input/rep1 && mkdir -p {run}/train/allen_raw_psi_input
+    && ln -sfn {paths.saved_models}/splicevi_ab_raw_psi_input_rep2 {run}/train/allen_raw_psi_input/rep2 && mkdir -p {run}/train/allen_raw_psi_input
+    && ln -sfn {paths.saved_models}/splicevi_ab_raw_psi_input_rep3 {run}/train/allen_raw_psi_input/rep3 && mkdir -p {run}/train/tms_without_held_out_population/spleenB
+    && ln -sfn {paths.saved_models}/splicevi_tms_without_spleen_b_cells_rep1 {run}/train/tms_without_held_out_population/spleenB/rep1
+    && mkdir -p {run}/train/tms_without_held_out_population/spleenB && ln -sfn {paths.saved_models}/splicevi_tms_without_spleen_b_cells_rep2
+    {run}/train/tms_without_held_out_population/spleenB/rep2 && mkdir -p {run}/train/tms_without_held_out_population/spleenB
+    && ln -sfn {paths.saved_models}/splicevi_tms_without_spleen_b_cells_rep3 {run}/train/tms_without_held_out_population/spleenB/rep3
+    && mkdir -p {run}/train/tms_without_held_out_population/heartEndo && ln -sfn {paths.saved_models}/splicevi_tms_without_heart_endothelial_cells_rep1
+    {run}/train/tms_without_held_out_population/heartEndo/rep1 && mkdir -p {run}/train/tms_without_held_out_population/heartEndo
+    && ln -sfn {paths.saved_models}/splicevi_tms_without_heart_endothelial_cells_rep2 {run}/train/tms_without_held_out_population/heartEndo/rep2
+    && mkdir -p {run}/train/tms_without_held_out_population/heartEndo && ln -sfn {paths.saved_models}/splicevi_tms_without_heart_endothelial_cells_rep3
+    {run}/train/tms_without_held_out_population/heartEndo/rep3 && mkdir -p {run}/train/tms_without_held_out_population/diaphMuscle
+    && ln -sfn {paths.saved_models}/splicevi_tms_without_diaphragm_skeletal_muscle_cells_rep1 {run}/train/tms_without_held_out_population/diaphMuscle/rep1
+    && mkdir -p {run}/train/tms_without_held_out_population/diaphMuscle && ln -sfn {paths.saved_models}/splicevi_tms_without_diaphragm_skeletal_muscle_cells_rep2
+    {run}/train/tms_without_held_out_population/diaphMuscle/rep2 && mkdir -p {run}/train/tms_without_held_out_population/diaphMuscle
+    && ln -sfn {paths.saved_models}/splicevi_tms_without_diaphragm_skeletal_muscle_cells_rep3 {run}/train/tms_without_held_out_population/diaphMuscle/rep3
+    && mkdir -p {run}/train/tms_without_held_out_population/tongueKera && ln -sfn {paths.saved_models}/splicevi_tms_without_tongue_keratinocytes_rep1
+    {run}/train/tms_without_held_out_population/tongueKera/rep1 && mkdir -p {run}/train/tms_without_held_out_population/tongueKera
+    && ln -sfn {paths.saved_models}/splicevi_tms_without_tongue_keratinocytes_rep2 {run}/train/tms_without_held_out_population/tongueKera/rep2
+    && mkdir -p {run}/train/tms_without_held_out_population/tongueKera && ln -sfn {paths.saved_models}/splicevi_tms_without_tongue_keratinocytes_rep3
+    {run}/train/tms_without_held_out_population/tongueKera/rep3 && mkdir -p {run}/train/tms_psi_prior/0.02 && ln -sfn {paths.saved_models}/splicevi_tms_psi_prior_0.02_rep1
+    {run}/train/tms_psi_prior/0.02/rep1 && mkdir -p {run}/train/tms_psi_prior/0.05 && ln -sfn {paths.saved_models}/splicevi_tms_psi_prior_0.05_rep1
+    {run}/train/tms_psi_prior/0.05/rep1 && mkdir -p {run}/train/tms_psi_prior/0.1 && ln -sfn {paths.saved_models}/splicevi_tms_psi_prior_0.1_rep1
+    {run}/train/tms_psi_prior/0.1/rep1 && mkdir -p {run}/train/allen_psi_prior/0.02 && ln -sfn {paths.saved_models}/splicevi_ab_psi_prior_0.02_rep1
+    {run}/train/allen_psi_prior/0.02/rep1 && mkdir -p {run}/train/allen_psi_prior/0.05 && ln -sfn {paths.saved_models}/splicevi_ab_psi_prior_0.05_rep1
+    {run}/train/allen_psi_prior/0.05/rep1 && mkdir -p {run}/train/allen_psi_prior/0.1 && ln -sfn {paths.saved_models}/splicevi_ab_psi_prior_0.1_rep1
+    {run}/train/allen_psi_prior/0.1/rep1 && mkdir -p {run}/train/downsampled_allen && ln -sfn {paths.saved_models}/splicevi_ab_metacells_downsampled
+    {run}/train/downsampled_allen/rep1 && mkdir -p {run}/train/downsampled_allen_psi_prior && ln -sfn {paths.saved_models}/splicevi_ab_metacells_downsampled_psi_prior_0.1
+    {run}/train/downsampled_allen_psi_prior/rep1 && mkdir -p {run}/train/downsampled_allen_full_depth && ln -sfn {paths.saved_models}/splicevi_ab_metacells_full_depth
+    {run}/train/downsampled_allen_full_depth/rep1 && mkdir -p {run}/train/joint_allen_easysci && ln -sfn {paths.saved_models}/splicevi_joint_ab_easysci
+    {run}/train/joint_allen_easysci/rep1 && mkdir -p {run}/train/easysci_only && ln -sfn {paths.saved_models}/splicevi_easysci_only
+    {run}/train/easysci_only/rep1 && mkdir -p {run}/train && ln -sfn {paths.saved_models}/splicevi_easysci_transfer_finetuned_decoders
+    {run}/train/transfer_finetuned_decoders && mkdir -p {run}/train && ln -sfn {paths.saved_models}/splicevi_easysci_transfer_finetuned_encoders
+    {run}/train/transfer_finetuned_encoders && mkdir -p {run}/train/scvi_tms && ln -sfn {paths.saved_models}/scvi_tms_seeded
+    {run}/train/scvi_tms/rep1 && mkdir -p {run}/train/scvi_tms_figure1 && ln -sfn {paths.saved_models}/scvi_tms_rep1 {run}/train/scvi_tms_figure1/rep1
+    && mkdir -p {run}/train/scvi_tms_figure1 && ln -sfn {paths.saved_models}/scvi_tms_rep2 {run}/train/scvi_tms_figure1/rep2
+    && mkdir -p {run}/train/scvi_tms_figure1 && ln -sfn {paths.saved_models}/scvi_tms_rep3 {run}/train/scvi_tms_figure1/rep3
+    && mkdir -p {run}/train/scvi_allen && ln -sfn {paths.saved_models}/scvi_ab_rep1 {run}/train/scvi_allen/rep1 && mkdir -p
+    {run}/train/scvi_allen && ln -sfn {paths.saved_models}/scvi_ab_rep2 {run}/train/scvi_allen/rep2 && mkdir -p {run}/train/scvi_allen
+    && ln -sfn {paths.saved_models}/scvi_ab_rep3 {run}/train/scvi_allen/rep3 && mkdir -p {run}/train/tuvi && ln -sfn {paths.saved_models}/tuvi_TMS
+    {run}/train/tuvi/TMS && mkdir -p {run}/train/tuvi && ln -sfn {paths.saved_models}/tuvi_AB {run}/train/tuvi/AB && mkdir
+    -p {run}/train/trvi && ln -sfn {paths.saved_models}/trvi_TMS {run}/train/trvi/TMS && mkdir -p {run}/train/trvi && ln -sfn
+    {paths.saved_models}/trvi_AB {run}/train/trvi/AB && mkdir -p {run}/train && ln -sfn {paths.saved_models}/scquint {run}/train/scquint
+  cpus: 1
+  memory_gb: 1
+  time: 0:10:00
+  environments: []

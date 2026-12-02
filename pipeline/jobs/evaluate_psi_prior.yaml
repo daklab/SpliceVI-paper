@@ -1,0 +1,327 @@
+# Jobs of evaluate psi prior (pipeline/catalog.py describes the fields)
+
+- name: null_splits_TMS_kappa0__{type_index}
+  step: evaluate
+  for:
+    type_index:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  needs:
+  - build_tms
+  command: python evaluate/psi_prior/null_splits.py --setting TMS --kappa 0 --model_dir {model:tms/1} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --type_index {type_index} --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 35
+  time: '16:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.null_splits.TMS.[0].{type_index}}'
+- name: null_splits_TMS_prior__{kappa}__{type_index}
+  step: evaluate
+  for:
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+    type_index:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  needs:
+  - build_tms
+  command: python evaluate/psi_prior/null_splits.py --setting TMS --kappa {kappa} --model_dir {model:tms_psi_prior/{kappa}/1}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --type_index {type_index} --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 35
+  time: '16:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.null_splits.TMS.[{kappa}].{type_index}}'
+- name: between_type_TMS_kappa0
+  step: evaluate
+  needs:
+  - build_tms
+  - export_counts
+  command: python evaluate/psi_prior/between_type_differences.py --setting TMS --kappa 0 --model_dir {model:tms/1} --test_mdata
+    {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 32
+  time: '1:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.between_type_differences.TMS.[0]}'
+- name: between_type_TMS_prior__{kappa}
+  step: evaluate
+  for:
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+  needs:
+  - build_tms
+  - export_counts
+  command: python evaluate/psi_prior/between_type_differences.py --setting TMS --kappa {kappa} --model_dir {model:tms_psi_prior/{kappa}/1}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 32
+  time: '1:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.between_type_differences.TMS.[{kappa}]}'
+- name: positive_control_TMS
+  step: evaluate
+  needs:
+  - build_tms
+  command: python evaluate/psi_prior/positive_control.py --setting TMS --model_dir {model:tms/1} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 35
+  time: '2:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.positive_control.TMS}'
+- name: summarize_between_type_TMS
+  step: evaluate
+  needs:
+  - between_type_TMS_kappa0
+  - between_type_TMS_prior
+  command: python evaluate/psi_prior/summarize.py between_type_differences --setting TMS --out_dir {run}/evaluate/psi_prior
+  cpus: 4
+  memory_gb: 3
+  time: '3:00:00'
+  environments:
+  - python
+- name: null_splits_AB_kappa0__{type_index}
+  step: evaluate
+  for:
+    type_index:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  needs:
+  - build_allen
+  command: python evaluate/psi_prior/null_splits.py --setting AB --kappa 0 --model_dir {model:allen/1} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --type_index {type_index} --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 38
+  time: '16:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.null_splits.AB.[0].{type_index}}'
+- name: null_splits_AB_prior__{kappa}__{type_index}
+  step: evaluate
+  for:
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+    type_index:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  needs:
+  - build_allen
+  command: python evaluate/psi_prior/null_splits.py --setting AB --kappa {kappa} --model_dir {model:allen_psi_prior/{kappa}/1}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --type_index {type_index} --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 38
+  time: '16:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.null_splits.AB.[{kappa}].{type_index}}'
+- name: between_type_AB_kappa0
+  step: evaluate
+  needs:
+  - build_allen
+  - export_counts
+  command: python evaluate/psi_prior/between_type_differences.py --setting AB --kappa 0 --model_dir {model:allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 41
+  time: '1:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.between_type_differences.AB.[0]}'
+- name: between_type_AB_prior__{kappa}
+  step: evaluate
+  for:
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+  needs:
+  - build_allen
+  - export_counts
+  command: python evaluate/psi_prior/between_type_differences.py --setting AB --kappa {kappa} --model_dir {model:allen_psi_prior/{kappa}/1}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 41
+  time: '1:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.between_type_differences.AB.[{kappa}]}'
+- name: positive_control_AB
+  step: evaluate
+  needs:
+  - build_allen
+  command: python evaluate/psi_prior/positive_control.py --setting AB --model_dir {model:allen/1} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 37
+  time: '2:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.positive_control.AB}'
+- name: summarize_between_type_AB
+  step: evaluate
+  needs:
+  - between_type_AB_kappa0
+  - between_type_AB_prior
+  command: python evaluate/psi_prior/summarize.py between_type_differences --setting AB --out_dir {run}/evaluate/psi_prior
+  cpus: 4
+  memory_gb: 2
+  time: '3:00:00'
+  environments:
+  - python
+- name: null_splits_ABthin_kappa0__{type_index}
+  step: evaluate
+  for:
+    type_index:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  needs:
+  - build_allen
+  command: python evaluate/psi_prior/null_splits.py --setting ABthin --kappa 0 --model_dir {model:allen/1} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --type_index {type_index} --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 40
+  time: '16:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.null_splits.ABthin.[0].{type_index}}'
+- name: null_splits_ABthin_prior__{kappa}__{type_index}
+  step: evaluate
+  for:
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+    type_index:
+    - '0'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+  needs:
+  - build_allen
+  command: python evaluate/psi_prior/null_splits.py --setting ABthin --kappa {kappa} --model_dir {model:allen_psi_prior/{kappa}/1}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --type_index {type_index} --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 40
+  time: '16:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.null_splits.ABthin.[{kappa}].{type_index}}'
+- name: between_type_ABthin_kappa0
+  step: evaluate
+  needs:
+  - build_allen
+  - export_counts
+  command: python evaluate/psi_prior/between_type_differences.py --setting ABthin --kappa 0 --model_dir {model:allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 52
+  time: '1:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.between_type_differences.ABthin.[0]}'
+- name: between_type_ABthin_prior__{kappa}
+  step: evaluate
+  for:
+    kappa:
+    - '0.02'
+    - '0.05'
+    - '0.1'
+  needs:
+  - build_allen
+  - export_counts
+  command: python evaluate/psi_prior/between_type_differences.py --setting ABthin --kappa {kappa} --model_dir {model:allen_psi_prior/{kappa}/1}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 52
+  time: '1:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.between_type_differences.ABthin.[{kappa}]}'
+- name: positive_control_ABthin
+  step: evaluate
+  needs:
+  - build_allen
+  command: python evaluate/psi_prior/positive_control.py --setting ABthin --model_dir {model:allen/1} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/psi_prior
+  cpus: 8
+  memory_gb: 42
+  time: '2:00:00'
+  environments:
+  - python
+  cpu: '{setting:evaluation.psi_prior.cpu.positive_control.ABthin}'
+- name: summarize_between_type_ABthin
+  step: evaluate
+  needs:
+  - between_type_ABthin_kappa0
+  - between_type_ABthin_prior
+  command: python evaluate/psi_prior/summarize.py between_type_differences --setting ABthin --out_dir {run}/evaluate/psi_prior
+  cpus: 4
+  memory_gb: 2
+  time: '3:00:00'
+  environments:
+  - python
+- name: summarize_null_and_figure_tables
+  step: evaluate
+  needs:
+  - null_splits_AB_kappa0
+  - null_splits_AB_prior
+  - null_splits_ABthin_kappa0
+  - null_splits_ABthin_prior
+  - null_splits_TMS_kappa0
+  - null_splits_TMS_prior
+  - positive_control_AB
+  - positive_control_ABthin
+  - positive_control_TMS
+  - summarize_between_type_AB
+  - summarize_between_type_ABthin
+  - summarize_between_type_TMS
+  command: python evaluate/psi_prior/summarize.py null --out_dir {run}/evaluate/psi_prior && python evaluate/psi_prior/figure_tables.py
+    --out_dir {run}/evaluate/psi_prior
+  cpus: 1
+  memory_gb: 8
+  time: 0:15:00
+  environments:
+  - python

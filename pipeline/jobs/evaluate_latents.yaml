@@ -1,0 +1,989 @@
+# Jobs of evaluate latents (pipeline/catalog.py describes the fields)
+
+- name: export_counts__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  - make_content_only_allen
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind counts --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_{dataset}.csv --out {run}/evaluate/latents/emb/inputs
+  cpus: 8
+  memory_gb: 43
+  time: '1:00:00'
+  cpu: v4
+  environments:
+  - python
+- name: export_tms_devp_rep1
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms/1} --test_mdata
+    {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/TMS_devp.npz
+  cpus: 8
+  memory_gb: 76
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_devp_rep2
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms/2} --test_mdata
+    {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/reps/TMS_devp_rep2.npz
+  cpus: 8
+  memory_gb: 72
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_devp_rep3
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms/3} --test_mdata
+    {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/reps/TMS_devp_rep3.npz
+  cpus: 8
+  memory_gb: 89
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_std_rep1
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms_raw_psi_input/1}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/TMS_std.npz
+  cpus: 8
+  memory_gb: 75
+  time: '2:00:00'
+  cpu: v5
+  environments:
+  - python
+- name: export_tms_std_rep2
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms_raw_psi_input/2}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/reps/TMS_std_rep2.npz
+  cpus: 8
+  memory_gb: 80
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_std_rep3
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms_raw_psi_input/3}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/reps/TMS_std_rep3.npz
+  cpus: 8
+  memory_gb: 86
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_devp_rep1
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/AB_devp.npz
+  cpus: 8
+  memory_gb: 101
+  time: '2:00:00'
+  cpu: v5
+  environments:
+  - python
+- name: export_ab_devp_rep2
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen/2} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/reps/AB_devp_rep2.npz
+  cpus: 8
+  memory_gb: 90
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_devp_rep3
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen/3} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/reps/AB_devp_rep3.npz
+  cpus: 8
+  memory_gb: 95
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_std_rep1
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen_raw_psi_input/1}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/AB_std.npz
+  cpus: 8
+  memory_gb: 99
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_std_rep2
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen_raw_psi_input/2}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/reps/AB_std_rep2.npz
+  cpus: 8
+  memory_gb: 101
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_std_rep3
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen_raw_psi_input/3}
+    --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/reps/AB_std_rep3.npz
+  cpus: 8
+  memory_gb: 88
+  time: '2:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_scvi_rep1
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind scvi --dataset TMS --model_dir {model:scvi_tms_figure1/1}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/TMS_scvi.npz
+  cpus: 8
+  memory_gb: 30
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_scvi_rep2
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind scvi --dataset TMS --model_dir {model:scvi_tms_figure1/2}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/reps/TMS_scvi_rep2.npz
+  cpus: 8
+  memory_gb: 30
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_scvi_rep3
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind scvi --dataset TMS --model_dir {model:scvi_tms_figure1/3}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/reps/TMS_scvi_rep3.npz
+  cpus: 8
+  memory_gb: 30
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_scvi_rep1
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind scvi --dataset AB --model_dir {model:scvi_allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/AB_scvi.npz
+  cpus: 8
+  memory_gb: 32
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_scvi_rep2
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind scvi --dataset AB --model_dir {model:scvi_allen/2} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/reps/AB_scvi_rep2.npz
+  cpus: 8
+  memory_gb: 40
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_scvi_rep3
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind scvi --dataset AB --model_dir {model:scvi_allen/3} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/reps/AB_scvi_rep3.npz
+  cpus: 8
+  memory_gb: 40
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_tms_tuvi
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - make_tuvi_trvi_inputs
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind tuvi --dataset TMS --tuvi_inputs {run}/data/tuvi_trvi_inputs/TMS
+    --checkpoint_dir {model:tuvi/TMS} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/TMS_tuvi.npz
+  cpus: 8
+  memory_gb: 44
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_tuvi
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - make_tuvi_trvi_inputs
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind tuvi --dataset AB --tuvi_inputs {run}/data/tuvi_trvi_inputs/AB
+    --checkpoint_dir {model:tuvi/AB} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/AB_tuvi.npz
+  cpus: 8
+  memory_gb: 44
+  time: '1:00:00'
+  cpu: v4
+  environments:
+  - python
+- name: export_tms_trvi
+  step: evaluate
+  needs:
+  - build_tms
+  - make_content_only_tms
+  - make_tuvi_trvi_inputs
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind trvi --dataset TMS --tuvi_inputs {run}/data/tuvi_trvi_inputs/TMS
+    --checkpoint_dir {model:trvi/TMS} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_TMS.csv --out {run}/evaluate/latents/emb/TMS_trvi.npz
+  cpus: 8
+  memory_gb: 44
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: export_ab_trvi
+  step: evaluate
+  needs:
+  - build_allen
+  - make_content_only_allen
+  - make_tuvi_trvi_inputs
+  - select_planted_atses
+  command: python evaluate/latents/export_latents.py --model_kind trvi --dataset AB --tuvi_inputs {run}/data/tuvi_trvi_inputs/AB
+    --checkpoint_dir {model:trvi/AB} --test_mdata {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/data/planted_atses/planted_atses_AB.csv --out {run}/evaluate/latents/emb/AB_trvi.npz
+  cpus: 8
+  memory_gb: 44
+  time: '1:00:00'
+  cpu: v6
+  environments:
+  - python
+- name: score_latents_record
+  step: evaluate
+  needs:
+  - embed_scquint_main_test
+  - export_ab_devp_rep1
+  - export_ab_devp_rep2
+  - export_ab_devp_rep3
+  - export_ab_scvi_rep1
+  - export_ab_scvi_rep2
+  - export_ab_scvi_rep3
+  - export_ab_std_rep1
+  - export_ab_std_rep2
+  - export_ab_std_rep3
+  - export_ab_trvi
+  - export_ab_tuvi
+  - export_tms_devp_rep1
+  - export_tms_devp_rep2
+  - export_tms_devp_rep3
+  - export_tms_scvi_rep1
+  - export_tms_scvi_rep2
+  - export_tms_scvi_rep3
+  - export_tms_std_rep1
+  - export_tms_std_rep2
+  - export_tms_std_rep3
+  - export_tms_trvi
+  - export_tms_tuvi
+  - leafletfa_inset
+  - leafletfa_main_test
+  - link_leafletfa_embedding
+  command: python evaluate/latents/score_latents.py --tables record --embeddings_dir {run}/evaluate/latents/emb --leafletfa_fits
+    {run}/evaluate/latents/leafletfa --out_dir {run}/evaluate/latents/tables
+  cpus: 8
+  memory_gb: 2
+  time: '4:00:00'
+  cpu: v4
+  environments:
+  - python
+  threads: 8
+- name: score_latents_leafletfa_live
+  step: evaluate
+  command: python evaluate/latents/score_latents.py --tables leafletfa_live --embeddings_dir {run}/evaluate/latents/emb --leafletfa_fits
+    {run}/evaluate/latents/leafletfa --out_dir {run}/evaluate/latents/tables
+  cpus: 8
+  memory_gb: 1
+  time: 0:30:00
+  cpu: v4
+  environments:
+  - python
+  threads: 8
+  needs:
+  - leafletfa_main_test
+- name: score_latents_replicates
+  step: evaluate
+  needs:
+  - embed_scquint_main_test
+  - export_ab_devp_rep1
+  - export_ab_devp_rep2
+  - export_ab_devp_rep3
+  - export_ab_scvi_rep1
+  - export_ab_scvi_rep2
+  - export_ab_scvi_rep3
+  - export_ab_std_rep1
+  - export_ab_std_rep2
+  - export_ab_std_rep3
+  - export_ab_trvi
+  - export_ab_tuvi
+  - export_tms_devp_rep1
+  - export_tms_devp_rep2
+  - export_tms_devp_rep3
+  - export_tms_scvi_rep1
+  - export_tms_scvi_rep2
+  - export_tms_scvi_rep3
+  - export_tms_std_rep1
+  - export_tms_std_rep2
+  - export_tms_std_rep3
+  - export_tms_trvi
+  - export_tms_tuvi
+  - leafletfa_inset
+  - leafletfa_main_test
+  - link_leafletfa_embedding
+  command: python evaluate/latents/score_latents.py --tables replicates --embeddings_dir {run}/evaluate/latents/emb --leafletfa_fits
+    {run}/evaluate/latents/leafletfa --out_dir {run}/evaluate/latents/tables
+  cpus: 8
+  memory_gb: 2
+  time: '3:00:00'
+  cpu: v4
+  environments:
+  - python
+  threads: 8
+- name: knn_per_type__{dataset}
+  step: evaluate
+  for:
+    dataset:
+    - TMS
+    - AB
+  needs:
+  - export_ab_devp_rep1
+  - export_ab_devp_rep2
+  - export_ab_devp_rep3
+  - export_ab_scvi_rep1
+  - export_ab_scvi_rep2
+  - export_ab_scvi_rep3
+  - export_ab_std_rep1
+  - export_ab_std_rep2
+  - export_ab_std_rep3
+  - export_ab_trvi
+  - export_ab_tuvi
+  - export_tms_devp_rep1
+  - export_tms_devp_rep2
+  - export_tms_devp_rep3
+  - export_tms_scvi_rep1
+  - export_tms_scvi_rep2
+  - export_tms_scvi_rep3
+  - export_tms_std_rep1
+  - export_tms_std_rep2
+  - export_tms_std_rep3
+  - export_tms_trvi
+  - export_tms_tuvi
+  command: python evaluate/latents/knn_per_type.py --dataset {dataset} --embeddings_dir {run}/evaluate/latents/emb --out_dir
+    {run}/evaluate/latents/knn_per_type
+  cpus: 8
+  memory_gb: 8
+  time: 0:15:00
+  cpu: '{setting:evaluation.latents.per_type.cpu.{dataset}}'
+  environments:
+  - python
+- name: detection_share
+  step: evaluate
+  needs:
+  - embed_scquint_main_test
+  - export_ab_devp_rep1
+  - export_ab_devp_rep2
+  - export_ab_devp_rep3
+  - export_ab_scvi_rep1
+  - export_ab_scvi_rep2
+  - export_ab_scvi_rep3
+  - export_ab_std_rep1
+  - export_ab_std_rep2
+  - export_ab_std_rep3
+  - export_ab_trvi
+  - export_ab_tuvi
+  - export_tms_devp_rep1
+  - export_tms_devp_rep2
+  - export_tms_devp_rep3
+  - export_tms_scvi_rep1
+  - export_tms_scvi_rep2
+  - export_tms_scvi_rep3
+  - export_tms_std_rep1
+  - export_tms_std_rep2
+  - export_tms_std_rep3
+  - export_tms_trvi
+  - export_tms_tuvi
+  - leafletfa_inset
+  - leafletfa_main_test
+  - link_leafletfa_embedding
+  command: python evaluate/latents/detection_share.py --embeddings_dir {run}/evaluate/latents/emb --leafletfa_fits {run}/evaluate/latents/leafletfa
+    --out_dir {run}/evaluate/latents/detection_share
+  cpus: 4
+  memory_gb: 1
+  time: 0:15:00
+  cpu: '{setting:evaluation.latents.detection_share.cpu}'
+  environments:
+  - python
+- name: latent_depth_latent__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  command: python evaluate/latents/latent_depth.py latent --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --model_dir {model:{folder}/1} --out_dir {run}/evaluate/latents/depth
+  cpus: 8
+  memory_gb: 31
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.depth.cpu.latent.{dataset}}'
+  environments:
+  - python
+  threads: 8
+- name: latent_depth_score__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - export_ab_devp_rep1
+  - export_ab_scvi_rep1
+  - export_tms_devp_rep1
+  - export_tms_scvi_rep1
+  - latent_depth_latent
+  command: python evaluate/latents/latent_depth.py score --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --embeddings_dir {run}/evaluate/latents/emb --out_dir {run}/evaluate/latents/depth
+  cpus: 4
+  memory_gb: 1
+  time: 0:30:00
+  cpu: '{setting:evaluation.latents.depth.cpu.score.{dataset}}'
+  environments:
+  - python
+  threads: 4
+- name: latent_noise_ceiling__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  command: python evaluate/latents/latent_noise_ceiling.py --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --model_dir {model:{folder}/1} --out_dir {run}/evaluate/latents/noise_ceiling
+  cpus: 4
+  memory_gb:
+    by: dataset
+    TMS: 71
+    AB: 68
+  time:
+    by: dataset
+    TMS: '2:00:00'
+    AB: '5:00:00'
+  cpu: '{setting:evaluation.latents.depth.cpu.noise_ceiling.{dataset}}'
+  environments:
+  - python
+  threads: 4
+- name: fair_test_atses__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - build_allen
+  - build_tms
+  - make_tuvi_trvi_inputs
+  - select_planted_atses
+  command: python evaluate/latents/fair_test_atses.py --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --tuvi_inputs {run}/data/tuvi_trvi_inputs/{dataset} --planted_atses {run}/data/planted_atses/planted_atses_{dataset}.csv
+    --out_dir {run}/evaluate/latents/fair_test
+  cpus: 2
+  memory_gb: 8
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: fair_test_counts__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - fair_test_atses
+  - make_content_only_allen
+  - make_content_only_tms
+  command: python evaluate/latents/export_latents.py --model_kind counts --dataset {dataset} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/events_{dataset}_TU.csv --n_planted_atses $(cat {run}/evaluate/latents/fair_test/events_{dataset}_TU.n)
+    --inputs planted_d0.05 planted_d0.1 planted_d0.2 --out {run}/evaluate/latents/fair_test/inputs
+  cpus: 2
+  memory_gb: 43
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: fair_test_export_tuvi_trvi__{dataset}__{model}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+    model:
+    - tuvi
+    - trvi
+  needs:
+  - fair_test_atses
+  - make_content_only_allen
+  - make_content_only_tms
+  - make_tuvi_trvi_inputs
+  command: python evaluate/latents/export_latents.py --model_kind {model} --dataset {dataset} --tuvi_inputs {run}/data/tuvi_trvi_inputs/{dataset}
+    --checkpoint_dir {model:{model}/{dataset}} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/events_{dataset}_TU.csv --n_planted_atses $(cat {run}/evaluate/latents/fair_test/events_{dataset}_TU.n)
+    --inputs planted_d0.05 planted_d0.1 planted_d0.2 --out {run}/evaluate/latents/fair_test/emb/{dataset}_{model}.npz
+  cpus: 2
+  memory_gb: 42
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: fair_test_export_devp_tms
+  step: evaluate
+  needs:
+  - build_tms
+  - fair_test_atses
+  - make_content_only_tms
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms/1} --test_mdata
+    {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/events_TMS_TU.csv --n_planted_atses $(cat {run}/evaluate/latents/fair_test/events_TMS_TU.n)
+    --inputs planted_d0.05 planted_d0.1 planted_d0.2 --out {run}/evaluate/latents/fair_test/emb/TMS_devp.npz
+  cpus: 2
+  memory_gb: 85
+  time: '2:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.splicevi_tms}'
+  environments:
+  - python
+- name: fair_test_export_devp_allen
+  step: evaluate
+  needs:
+  - build_allen
+  - fair_test_atses
+  - make_content_only_allen
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/events_AB_TU.csv --n_planted_atses $(cat {run}/evaluate/latents/fair_test/events_AB_TU.n)
+    --inputs planted_d0.05 planted_d0.1 planted_d0.2 --out {run}/evaluate/latents/fair_test/emb/AB_devp.npz
+  cpus: 2
+  memory_gb: 85
+  time: '2:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: fair_test_scquint__{dataset}
+  step: evaluate
+  for:
+    dataset:
+    - TMS
+    - AB
+  needs:
+  - embed_scquint_main_test
+  - export_counts
+  - fair_test_atses
+  - fair_test_counts
+  - leafletfa_inset
+  - leafletfa_main_test
+  - link_leafletfa_embedding
+  - select_planted_atses
+  command: PYTHONNOUSERSITE=1 {paths.interpreters.scquint_python} evaluate/latents/embed_scquint.py coverage --dataset {dataset}
+    --scquint_dir {model:scquint} --main_counts_dir {run}/evaluate/latents/emb/inputs --fair_test_dir {run}/evaluate/latents/fair_test
+    --planted_atses {run}/data/planted_atses/planted_atses_{dataset}.csv --out_dir {run}/evaluate/latents/fair_test && PYTHONNOUSERSITE=1
+    {paths.interpreters.scquint_python} evaluate/latents/embed_scquint.py embed --dataset {dataset} --scquint_dir {model:scquint}
+    --main_counts_dir {run}/evaluate/latents/emb/inputs --counts_dir {run}/evaluate/latents/fair_test/inputs --main_embedding
+    {run}/evaluate/latents/emb/{dataset}_scquint.npz --out_dir {run}/evaluate/latents/fair_test
+  cpus: 4
+  memory_gb: 4
+  time: 0:30:00
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments: []
+- name: fair_test_draws_devp_tms__{k}
+  step: evaluate
+  for:
+    k:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+  needs:
+  - build_tms
+  - fair_test_atses
+  - make_content_only_tms
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset TMS --model_dir {model:tms/1} --test_mdata
+    {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/draws/events_TMS_draw{k}.csv --n_planted_atses 1000 --inputs planted_d0.1
+    --out {run}/evaluate/latents/fair_test/draws/emb/TMS_devp_draw{k}.npz
+  cpus: 2
+  memory_gb: 72
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.splicevi_tms}'
+  environments:
+  - python
+- name: fair_test_draws_devp_allen__{k}
+  step: evaluate
+  for:
+    k:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+  needs:
+  - build_allen
+  - fair_test_atses
+  - make_content_only_allen
+  command: python evaluate/latents/export_latents.py --model_kind splicevi --dataset AB --model_dir {model:allen/1} --test_mdata
+    {run}/data/allen/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/draws/events_AB_draw{k}.csv --n_planted_atses 1000 --inputs planted_d0.1
+    --out {run}/evaluate/latents/fair_test/draws/emb/AB_devp_draw{k}.npz
+  cpus: 2
+  memory_gb: 84
+  time: '1:00:00'
+  cpu: v4
+  environments:
+  - python
+- name: fair_test_draws_tuvi_trvi__{dataset}__{model}__{k}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+    model:
+    - tuvi
+    - trvi
+    k:
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    - '5'
+  needs:
+  - fair_test_atses
+  - make_content_only_allen
+  - make_content_only_tms
+  - make_tuvi_trvi_inputs
+  command: python evaluate/latents/export_latents.py --model_kind {model} --dataset {dataset} --tuvi_inputs {run}/data/tuvi_trvi_inputs/{dataset}
+    --checkpoint_dir {model:{model}/{dataset}} --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --planted_atses {run}/evaluate/latents/fair_test/draws/events_{dataset}_draw{k}.csv --n_planted_atses 1000 --inputs planted_d0.1
+    --out {run}/evaluate/latents/fair_test/draws/emb/{dataset}_{model}_draw{k}.npz
+  cpus: 2
+  memory_gb:
+    by: dataset
+    TMS: 11
+    AB: 40
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: score_fair_test_inside
+  step: evaluate
+  needs:
+  - fair_test_counts
+  - fair_test_export_devp_allen
+  - fair_test_export_devp_tms
+  - fair_test_export_tuvi_trvi
+  - score_latents_record
+  command: python evaluate/latents/score_fair_test.py inside --fair_test_dir {run}/evaluate/latents/fair_test --main_tables
+    {run}/evaluate/latents/tables
+  cpus: 2
+  memory_gb: 1
+  time: '1:30:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: score_fair_test_more
+  step: evaluate
+  needs:
+  - embed_scquint_main_test
+  - fair_test_counts
+  - fair_test_export_devp_allen
+  - fair_test_export_devp_tms
+  - fair_test_export_tuvi_trvi
+  - fair_test_scquint
+  - leafletfa_inset
+  - leafletfa_main_test
+  - link_leafletfa_embedding
+  - score_fair_test_inside
+  command: python evaluate/latents/score_fair_test.py more --fair_test_dir {run}/evaluate/latents/fair_test --main_embeddings
+    {run}/evaluate/latents/emb --fits_dir {run}/evaluate/latents/leafletfa
+  cpus: 2
+  memory_gb: 1
+  time: '1:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: score_fair_test_draws
+  step: evaluate
+  needs:
+  - fair_test_counts
+  - fair_test_draws_devp_allen
+  - fair_test_draws_devp_tms
+  - fair_test_draws_tuvi_trvi
+  command: python evaluate/latents/score_fair_test.py draws --fair_test_dir {run}/evaluate/latents/fair_test
+  cpus: 2
+  memory_gb: 1
+  time: '3:00:00'
+  cpu: '{setting:evaluation.latents.fair_test.cpu.default}'
+  environments:
+  - python
+- name: embed_scquint_main_test__{dataset}
+  step: evaluate
+  for:
+    dataset:
+    - TMS
+    - AB
+  needs:
+  - export_counts__{dataset}
+  command: PYTHONNOUSERSITE=1 {paths.interpreters.scquint_python} evaluate/latents/embed_scquint.py main_test --dataset {dataset}
+    --scquint_dir {model:scquint} --main_counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/latents/emb
+  cpus: 16
+  memory_gb: 8
+  time: 0:30:00
+  cpu: '{setting:evaluation.latents.scquint_main_test.cpu.{dataset}}'
+  environments: []
+- name: leafletfa_main_test__{dataset}__{seed}
+  step: evaluate
+  for:
+    dataset|folder|name:
+    - TMS|tms|TMS
+    - AB|allen|Allen
+    seed:
+    - '0'
+    - '1'
+    - '2'
+  needs:
+  - export_counts__{dataset}
+  - make_content_only_tms
+  - make_content_only_allen
+  command: python evaluate/latents/leafletfa_latents.py main_test --dataset {dataset} --seed {seed} --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --test_mdata {run}/data/{folder}/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --content_only_mdata {run}/data/content_only/test_30_70_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --main_counts_dir {run}/evaluate/latents/emb/inputs --out_dir {run}/evaluate/latents/leafletfa/{name}/full_K20_s{seed}_f64
+  cpus: 8
+  memory_gb: 20
+  time: '2:00:00'
+  gpu: true
+  gpu_type: b6k
+  environments:
+  - python
+- name: link_leafletfa_embedding__{dataset}
+  step: evaluate
+  for:
+    dataset|name:
+    - TMS|TMS
+    - AB|Allen
+  needs:
+  - leafletfa_main_test__{dataset}__0
+  command: ln -sfn {run}/evaluate/latents/leafletfa/{name}/full_K20_s0_f64/{setting:evaluation.latents.leafletfa.embeddings_folder}/{dataset}_leafletfa.npz
+    {run}/evaluate/latents/emb/{dataset}_leafletfa.npz
+  cpus: 1
+  memory_gb: 1
+  time: 0:05:00
+  environments: []
+- name: leafletfa_inset__{dataset}
+  step: evaluate
+  for:
+    dataset|folder:
+    - TMS|tms
+    - AB|allen
+  needs:
+  - export_counts__{dataset}
+  - fair_test_counts__{dataset}
+  command: python evaluate/latents/leafletfa_latents.py inset --dataset {dataset} --train_mdata {run}/data/{folder}/train_70_30_{dataset}_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --main_counts_dir {run}/evaluate/latents/emb/inputs --counts_dir {run}/evaluate/latents/fair_test/inputs --out_dir {run}/evaluate/latents/fair_test/leafletfa/{dataset}
+  cpus: 8
+  memory_gb: 18
+  time: '1:00:00'
+  gpu: true
+  gpu_type: b6k
+  environments:
+  - python
+- name: presence_content_umaps
+  step: evaluate
+  needs:
+  - export_tms_devp_rep1
+  - export_ab_devp_rep1
+  - export_tms_std_rep1
+  - export_ab_std_rep1
+  - export_tms_tuvi
+  - export_ab_tuvi
+  - export_tms_trvi
+  - export_ab_trvi
+  - export_tms_scvi_rep1
+  - export_ab_scvi_rep1
+  - embed_scquint_main_test
+  - leafletfa_main_test
+  command: python evaluate/latents/presence_content_umaps.py --embeddings_dir {run}/evaluate/latents/emb --leafletfa_fits
+    {run}/evaluate/latents/leafletfa --out_dir {run}/evaluate/latents/umap
+  cpus: 4
+  memory_gb: 2
+  time: 0:30:00
+  cpu: '{setting:evaluation.latents.umap.cpu_constraint}'
+  environments:
+  - python

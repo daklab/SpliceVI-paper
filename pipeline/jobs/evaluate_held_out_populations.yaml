@@ -1,0 +1,75 @@
+# Jobs of evaluate held out populations (pipeline/catalog.py describes the fields)
+
+- name: score_held_out__{key}__{seed}
+  step: evaluate
+  for:
+    key:
+    - spleenB
+    - heartEndo
+    - diaphMuscle
+    - tongueKera
+    seed:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - build_tms
+  command: python evaluate/held_out_populations/score_held_out.py --population {key} --seed {seed} --model_dir {model:tms_without_held_out_population/{key}/{seed}}
+    --full_model_dir {model:tms/{seed}} --scvi_dir {model:scvi_tms/1} --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/held_out_populations
+  cpus: 8
+  memory_gb: 88
+  time: '1:00:00'
+  environments:
+  - python
+  threads: 8
+  cpu: '{setting:evaluation.held_out_populations.cpu.score.{key}.{seed}}'
+- name: read_seeds
+  step: evaluate
+  needs:
+  - score_held_out
+  command: python evaluate/held_out_populations/read_seeds.py --out_dir {run}/evaluate/held_out_populations
+  cpus: 1
+  memory_gb: 8
+  time: 0:15:00
+  environments:
+  - python
+- name: score_random_cell__{key}__{seed}
+  step: evaluate
+  for:
+    key:
+    - spleenB
+    - heartEndo
+    - diaphMuscle
+    - tongueKera
+    seed:
+    - '1'
+    - '2'
+    - '3'
+  needs:
+  - read_seeds
+  - score_held_out
+  command: python evaluate/held_out_populations/score_random_cell.py --population {key} --seed {seed} --model_dir {model:tms_without_held_out_population/{key}/{seed}}
+    --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/held_out_populations
+  cpus: 8
+  memory_gb: 80
+  time: '1:00:00'
+  environments:
+  - python
+  threads: 8
+  cpu: '{setting:evaluation.held_out_populations.cpu.random_cell.{key}.{seed}}'
+- name: held_out_summaries
+  step: evaluate
+  needs:
+  - score_random_cell
+  command: python evaluate/held_out_populations/held_out_summaries.py --test_mdata {run}/data/tms/test_30_70_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --train_mdata {run}/data/tms/train_70_30_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
+    --out_dir {run}/evaluate/held_out_populations
+  cpus: 1
+  memory_gb: 8
+  time: '1:00:00'
+  environments:
+  - python
