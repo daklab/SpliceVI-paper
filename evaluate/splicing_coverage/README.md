@@ -18,7 +18,7 @@ Reads of one ATSE in one cell are correlated, with intra-cell correlation rho, s
 ## Inputs
 
 - The TMS and AB TEST MuData (`data/README.md`) and SpliceVI replicate 1 of each atlas (`train/README.md`).
-- The EasySci v2 build (`paths.data.easysci`): the per-nucleus junction counts, the metacell membership table and the model-ready metacell MuData.
+- The EasySci build: the per-nucleus junction counts (`paths.data.easysci_nucleus_junction_counts`), the metacell membership table (`paths.data.easysci_metacell_membership`) and the all-nuclei metacell MuData.
 
 ## Outputs
 
@@ -29,7 +29,7 @@ All in one folder. The file names are the ones the figure reads.
 | `counts_<DS>_TEST.tsv.gz`, `counts_<DS>_TEST_summary.tsv` | `observed_atses.py counts` |
 | `panel_e_<DS>_percell.tsv.gz`, `panel_e_<DS>_pooled.tsv` | `observed_atses.py detect` |
 | `panel_a_easysci_v2_{nucleus,metacell}.tsv.gz`, `panel_a_easysci_v2_summary.tsv` | `observed_atses.py easysci` |
-| `<DS>_TEST/molecules_per_event.tsv`, `molecules_per_event_summary.txt`, `effective_molecules.tsv` | `effective_counts_measured.py` |
+| `<DS>_TEST/molecules_per_atse.tsv`, `molecules_per_atse_summary.txt`, `effective_molecules.tsv` | `effective_counts_measured.py` |
 | `panel_b_<DS>.npz` | `effective_counts_model.py` |
 | `panel_b.tsv`, `panel_b_hist.tsv`, `panel_c.tsv`, `panel_d.tsv`, `panel_d_hist.tsv`, `panel_e.tsv` | `coverage_tables.py` |
 
@@ -46,11 +46,17 @@ for dataset in TMS AB; do
   python evaluate/splicing_coverage/effective_counts_model.py --dataset ${dataset} --test_mdata <test .h5mu> \
       --model_dir <SpliceVI replicate 1> --out_dir <out>
 done
-python evaluate/splicing_coverage/observed_atses.py easysci --mdata <run>/data/easysci/easysci_v2_mdata_1000_2026-10-24.h5mu \
+python evaluate/splicing_coverage/observed_atses.py easysci --mdata <run>/data/easysci/easysci_all_nuclei_metacells.h5mu \
     --out_dir <out>
 python evaluate/splicing_coverage/coverage_tables.py --coverage_dir <out>
 ```
 
 ## CPU type and resources
 
-The paper's jobs ran with single-threaded BLAS (`OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`), on the CPU types recorded in `evaluation.splicing_coverage.cpu`. `effective_counts_measured.py` used 16 torch threads (about 1 hour per dataset), and the other scripts take a few minutes each.
+The original jobs ran with single-threaded BLAS (`OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`), on the CPU types recorded in `evaluation.splicing_coverage.cpu`. `effective_counts_measured.py` used 16 torch threads (`--threads`). The pipeline's jobs (`pipeline/jobs/evaluate_splicing_coverage.yaml`) request:
+- `effective_counts_measured.py`: 16 CPUs and 39 GB (peak 27 GB), about 1 hour per dataset
+- `effective_counts_model.py`: 4 CPUs and 34 GB (peak 27 GB), about 3 minutes
+- `observed_atses.py`: 2 CPUs and 24 GB (`counts`), 4 GB (`detect`) or 48 GB (`easysci`), under a minute each
+- `coverage_tables.py`: 1 CPU and 5 GB (peak 4 GB), 1 to 3 minutes
+
+Short jobs can need more memory than their measured peak, so request at least these amounts.

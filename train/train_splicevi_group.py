@@ -6,6 +6,11 @@ group put in, and every one of them is passed to SPLICEVI and SPLICEVI.train exp
 `training.seed_base` + i. The training file is the group's data step output (`data`, train/training.py) inside the
 run's output folder.
 
+A retrained model is close to the original one but not identical, even with the same seed, because GPU training is
+not repeatable to the last digit and the original models were trained with a SpliceVI version that drew extra random
+numbers at each step. Most results stay within the variation between the original replicates. train/README.md
+(section "Note on redoing evaluations after retraining models") says which differ by more.
+
 Inputs: the run's training file (or --train_mdata). Outputs, in <run>/train/<group>[/<variant>]/rep<i>/: the trained
 model (model.pt, loaded with SPLICEVI.load) and run_info.json (resolved settings, seed, code commits, versions). The
 per-epoch training and validation losses are stored with the model (model.pt, history_).
@@ -72,7 +77,7 @@ def model_settings(group: str, replicate: int, variant: str | None) -> dict:
 
 
 def read_training_mudata(path: str):
-    """The training MuData, read as the paper's training script read it: expression X left on disk (the layers are
+    """The training MuData, read as the original training script read it: expression X left on disk (the layers are
     loaded), and the donor column named mouse.id in the cell tables."""
     import mudata as mu
     mdata = mu.read_h5mu(path, backed="r")
@@ -82,7 +87,7 @@ def read_training_mudata(path: str):
 
 
 def build_model(mdata, settings: dict):
-    """Register the data, seed, and build the model with every setting passed explicitly (the order of the paper's
+    """Register the data, seed, and build the model with every setting passed explicitly (the order of the original
     training script: the seed is set after registration and before the model is built)."""
     from splicevi import SPLICEVI
     splicing_layers_present(mdata, settings["setup"])

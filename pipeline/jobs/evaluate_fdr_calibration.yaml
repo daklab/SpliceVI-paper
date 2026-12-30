@@ -14,9 +14,9 @@
   command: python evaluate/fdr_calibration/calibration_tables.py junctions --splicevi_de_ds_dir {run}/evaluate/splicevi_de_ds
     --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full --figure_tables_dir {run}/evaluate/downsampled_allen/paper_tables
     --downsampled_mdata {run}/data/downsampled_allen/mdata/thinned.h5mu --unseen_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid
-    --easysci_mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/fdr_calibration/tables
+    --easysci_mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/fdr_calibration/tables
   cpus: 1
-  memory_gb: 1
+  memory_gb: 16                # 1 GB ran out of memory (it reads every pair's DS table)
   time: 0:15:00
   cpu: '{setting:evaluation.fdr_calibration.cpu}'
   environments:
@@ -67,7 +67,7 @@
   - build_easysci_training_nuclei
   - dsde_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
   command: python evaluate/fdr_calibration/null_splits.py splits --model easysci --model_dir {model:transfer_finetuned_decoders/1}
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --cell_types Cortical_projection_neurons Oligodendrocytes
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --cell_types Cortical_projection_neurons Oligodendrocytes
     Astrocytes Microglia Purkinje_neurons --split_kind donor_balanced --out_dir {run}/evaluate/fdr_calibration/null_splits
     --check --reference_run {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
   cpus: 4
@@ -81,7 +81,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/fdr_calibration/null_splits.py splits --model easysci --model_dir {model:transfer_finetuned_decoders/1}
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --cell_types Cortical_projection_neurons Oligodendrocytes
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --cell_types Cortical_projection_neurons Oligodendrocytes
     Astrocytes Microglia Purkinje_neurons --split_kind mouse --out_dir {run}/evaluate/fdr_calibration/null_splits
   cpus: 4
   memory_gb: 38

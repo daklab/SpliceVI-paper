@@ -13,7 +13,7 @@ CLOSER = setting("evaluation.easysci_transfer.closer_to_easysci")
 
 
 def leakage_numbers(sources) -> list:
-    """Figure 3f: per junction and cell type both atlases have, whether the transfer model's decoded PSI is closer to
+    """Figure 4a: per junction and cell type both atlases have, whether the transfer model's decoded PSI is closer to
     EasySci's reads than to AB's."""
     # The cell types of the table (its other rows: all, and the EasySci read quintiles Q1-Q5) and the share closer to
     # EasySci
@@ -36,8 +36,8 @@ def leakage_numbers(sources) -> list:
 
 
 def pairs_both_qualify(sources) -> list:
-    """Figure 3g: the pairs where both transfer models have enough LeafCutter-untestable DS junctions assessed for
-    replication."""
+    """S_easysci_validation h: the pairs where both transfer models have enough LeafCutter-untestable DS junctions
+    assessed for replication."""
     per_pair = sources.table("easysci.transfer_by_pair_group")
     per_pair = per_pair[(per_pair.option == "DM sample") & (per_pair.untestable_n_checkable >= MIN_PER_PAIR)]
     both = per_pair.pivot_table(index="pair", columns="model", values="untestable_sign").dropna()

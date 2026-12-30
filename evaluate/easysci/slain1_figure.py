@@ -22,13 +22,20 @@ between neurons and oligodendrocytes, and the two inclusion junctions of its 150
                     slain1_easysci_pseudobulk_junction_psi.tsv
 
 A junction "chrom_A_B_strand" has its intron from A + 1 to B (1-based): the exon before it ends at A and the exon after
-it starts at B + 1. The output file names are the paper's.
+it starts at B + 1. The output file names are the original ones.
+
+Panel c of the figure in the paper was made from the DS run of an earlier fit of the transfer model with
+fine-tuned decoders (example_gene_candidates.py). With the deposited fit, the reads and raw PSI are the same,
+SpliceVI's PSI differs by up to 0.003, and the four pairs, ranked by the probability of DS (all between 0.998 and 1)
+and then by |dPSI|, come out in another order.
 
 Usage:
     export PYTHONPATH=$PWD
     python evaluate/easysci/slain1_figure.py <step> --candidates_dir <example_gene_candidates.py outputs> \\
         --training_pseudobulk_dir <training nuclei pairs> --unseen_pseudobulk_dir <unseen nuclei pairs> \\
-        --mdata <EasySci training nuclei .h5mu> --allen_mdata <AB .h5mu, all cells> --out_dir <dir>
+        --ds_dir <SpliceVI DS run> --de_dir <SpliceVI DE run> --mdata <EasySci training nuclei .h5mu> \\
+        --allen_mdata <AB .h5mu, all cells> --out_dir <dir>
+    (each step needs only some of these options, listed in --help)
 """
 import argparse
 import os
@@ -54,7 +61,7 @@ FDR = setting("differential_testing.fdr")
 MIN_SUPPORT = setting("differential_testing.min_cells_with_reads")
 CHUNK = 2000   # rows of a sparse matrix read at once
 CANONICAL_MOTIFS = ("GT-AG", "GC-AG", "AT-AC")
-# Each read set: its label in the trace tables, its label in the pseudobulk reads table (the paper's values) and the
+# Each read set: its label in the trace tables, its label in the pseudobulk reads table (the original values) and the
 # command-line option of its pair folders
 READ_SETS = (("training nuclei", "pseudobulk_train", "training_pseudobulk_dir"),
              ("unseen nuclei", "pseudobulk_valid", "unseen_pseudobulk_dir"))
@@ -434,7 +441,7 @@ def allen_group_psi(allen_mdata: str) -> pd.DataFrame:
 
 
 def easysci_expression(mdata_path: str) -> pd.DataFrame:
-    """slain1_expr_easysci.tsv: the gene's counts per 10,000 per EasySci training metacell of the paper's cell types
+    """slain1_expr_easysci.tsv: the gene's counts per 10,000 per EasySci training metacell of the cell types studied
     (counts from the raw layer)."""
     gene = SETTINGS["gene"]
     with h5py.File(mdata_path, "r") as handle:
@@ -471,7 +478,7 @@ def allen_expression(allen_mdata: str) -> pd.DataFrame:
 
 
 def expression_summary(easysci: pd.DataFrame, allen: pd.DataFrame) -> pd.DataFrame:
-    """slain1_expr_summary.tsv: counts per 10,000 summarized by group in both atlases (the paper's dataset labels)."""
+    """slain1_expr_summary.tsv: counts per 10,000 summarized by group in both atlases (the original dataset labels)."""
     both = pd.concat([easysci.assign(dataset="EasySci training metacells", group=easysci.cell_type),
                       allen.assign(dataset="Allen, all cells")])
     return both.groupby(["dataset", "group"]).cp10k.agg(
@@ -536,9 +543,9 @@ def expression(arguments) -> dict:
 
 
 def specificity_samples(arguments, out_dir: str) -> pd.DataFrame:
-    """The EasySci training metacells of the paper's cell types and the AB cells of the five groups, with the ATSE's
+    """The EasySci training metacells of the cell types studied and the AB cells of the five groups, with the ATSE's
     reads and the gene's expression, checked against slain1_allen_groups_v2.tsv."""
-    # EasySci training metacells of the paper's cell types
+    # EasySci training metacells of the cell types studied
     easysci = read_atse_and_gene(arguments.mdata, "raw")
     names, cell_types = easysci_cell_type_of(arguments.mdata)
 
@@ -697,8 +704,8 @@ def parse_arguments():
     parser.add_argument("--de_dir", help="expression: the SpliceVI DE run (ZINB expected)")
     parser.add_argument("--mdata", help="expression, specificity: EasySci training nuclei")
     parser.add_argument("--allen_mdata", help="allen_groups, expression, specificity: the AB MuData with every cell")
-    parser.add_argument("--gtf", default=os.path.join(paths["genome_annotation"], "genes", "genes.gtf"))
-    parser.add_argument("--fasta", default=os.path.join(paths["genome_annotation"], "fasta", "genome.fa"))
+    parser.add_argument("--gtf", default=paths["genome_gtf"])
+    parser.add_argument("--fasta", default=paths["genome_fasta"])
     parser.add_argument("--out_dir", required=True)
     arguments = parser.parse_args()
 
@@ -726,7 +733,7 @@ def main():
         """Writes one table to the output folder."""
         table.to_csv(os.path.join(out, name), sep="\t", index=False)
 
-    # One step, each writing its tables under the paper's file names
+    # One step, each writing its tables under the original file names
     if arguments.step == "annotation":
         write(annotation(arguments.candidates_dir, arguments.gtf, arguments.fasta), "s198_junction_annotation.tsv")
     elif arguments.step == "gene_model":

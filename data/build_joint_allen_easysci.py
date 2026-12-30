@@ -14,12 +14,12 @@ The EasySci-only file is the joint file restricted to its EasySci metacells, rea
 the EasySci-only model sees exactly the joint model's EasySci data and differs only by never seeing AB.
 
 Inputs: the AB training MuData (train_70_30_AB_ONLY_....h5mu, data/build_mudata.py --split) and the EasySci
-training-nuclei MuData (easysci_v2_mdata_in80_1000_2026-10-24.h5mu, data/build_mudata.py).
+training-nuclei MuData (easysci_training_nuclei_metacells.h5mu, data/build_mudata.py).
 Outputs: the joint file, the EasySci-only file and a run record per output file.
 
 Usage:
     python data/build_joint_allen_easysci.py --allen <train_70_30_AB_ONLY_....h5mu> \\
-        --easysci <easysci_v2_mdata_in80_1000_2026-10-24.h5mu> \\
+        --easysci <easysci_training_nuclei_metacells.h5mu> \\
         --output <run>/data/joint_allen_easysci/joint_allen_easysci.h5mu \\
         --easysci_only_output <run>/data/joint_allen_easysci/easysci_only.h5mu
 """

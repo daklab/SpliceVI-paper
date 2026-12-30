@@ -53,16 +53,16 @@ def _read(cfg, key):
 
 
 def _read_downsampled(cfg, key):
-    """A downsampled AB scoring table of panel b (inputs.figS_kappa, in80_dir)."""
+    """A downsampled AB scoring table of panel b (inputs.figS_kappa, downsampled_dir)."""
     inputs = cfg["inputs"]["figS_kappa"]
-    return pd.read_csv(os.path.join(inputs["in80_dir"], inputs[key]), sep="\t")
+    return pd.read_csv(os.path.join(inputs["downsampled_dir"], inputs[key]), sep="\t")
 
 
 def _downsampled_tables(cfg):
     """Per kappa: real DS junctions at precision 0.7 (all junctions, >= 3 metacells), and the DS junctions at FDR 0.05
     with >= 3 metacells and their precision, from the downsampled AB scoring tables."""
-    equal_precision = _read_downsampled(cfg, "in80_equal_precision").set_index("run")
-    by_support = _read_downsampled(cfg, "in80_by_read_support")
+    equal_precision = _read_downsampled(cfg, "downsampled_equal_precision").set_index("run")
+    by_support = _read_downsampled(cfg, "downsampled_by_read_support")
     rows = []
     for kappa, run in DOWNSAMPLED_RUNS.items():
         supported = by_support[(by_support.run == run) & by_support.bin.isin(SUPPORT_BINS)]
@@ -171,7 +171,7 @@ def panel_b(cfg, fig):
     """The downsampled AB data, models trained on the downsampled data, kappa 0 against 0.1 (DM posterior sample). Left:
     real DS junctions found at precision 0.7 when every junction is ranked, all and with >= 3 metacells with reads.
     Right: DS junctions at FDR 0.05 with >= 3 metacells with reads (their precision beside the points). Inputs:
-    inputs.figS_kappa.in80_equal_precision, in80_by_read_support."""
+    inputs.figS_kappa.downsampled_equal_precision, downsampled_by_read_support."""
     table = _downsampled_tables(cfg)
     c = method_style(cfg, "allen_data")["color"]
     width, height = container_mm(fig)
@@ -261,9 +261,9 @@ def _source_a(cfg):
 
 def _source_b(cfg):
     """Source data of panel b."""
-    return {"FigS_kappa_b_in80_summary": _downsampled_tables(cfg),
-            "FigS_kappa_b_in80_equal_precision": _read_downsampled(cfg, "in80_equal_precision"),
-            "FigS_kappa_b_in80_by_read_support": _read_downsampled(cfg, "in80_by_read_support")}
+    return {"FigS_kappa_b_downsampled_summary": _downsampled_tables(cfg),
+            "FigS_kappa_b_downsampled_equal_precision": _read_downsampled(cfg, "downsampled_equal_precision"),
+            "FigS_kappa_b_downsampled_by_read_support": _read_downsampled(cfg, "downsampled_by_read_support")}
 
 
 def _source_c(cfg):

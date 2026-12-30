@@ -10,6 +10,7 @@
   - score_latents_leafletfa_live
   - score_latents_record
   - score_latents_replicates
+  - knn_per_type                    # panel g (fig2.panel_knn)
   command: python figures/make_figures.py --run_id {run_id} --figure 1
   cpus: 2
   memory_gb: 2
@@ -20,12 +21,9 @@
   step: figures
   needs:
   - held_out_summaries
-  - knn_per_type
   - read_seeds
   - score_held_out
   - score_switches
-  - within_type_score_allen
-  - within_type_score_tms
   command: python figures/make_figures.py --run_id {run_id} --figure 2
   cpus: 2
   memory_gb: 2
@@ -39,15 +37,11 @@
   - dsde_downsampled_allen__zinb_mean_and_posterior_sample
   - figure3_example_decode
   - figure3_example_tables
-  - figure4_confirmed
   - precision_curves_count_test
   - precision_curves_leafcutter
-  - score_de_fold_changes
   - score_ds_at_equal_precision
   - score_ds_by_read_support
   - score_full_depth
-  - transfer_by_pair_group
-  - transfer_closer_to_easysci
   command: python figures/make_figures.py --run_id {run_id} --figure 3
   cpus: 2
   memory_gb: 2
@@ -74,6 +68,7 @@
   - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
   - validate_ds_transfer_finetuned_encoders__decoder_and_posterior_mean
   - validate_ds_transfer_finetuned_encoders__zinb_mean_and_posterior_sample
+  - transfer_closer_to_easysci      # panel a
   command: python figures/make_figures.py --run_id {run_id} --figure 4
   cpus: 2
   memory_gb: 2
@@ -229,6 +224,10 @@
 - name: figure_S_dsde_settings
   step: figures
   needs:
+  - precision_curves_leafcutter      # a-d: the downsampled AB data
+  - score_de_fold_changes
+  - score_ds_at_equal_precision
+  - score_ds_by_read_support
   - score_full_depth
   - validate_de_transfer_finetuned_decoders__decoder_and_posterior_mean
   - validate_de_transfer_finetuned_decoders__zinb_expected
@@ -246,11 +245,7 @@
   step: figures
   needs:
   - easysci_umap
-  - example_atse_diagrams_figure4
   - figure4_tables
-  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean
-  - validate_ds_transfer_finetuned_decoders__decoder_and_posterior_mean_support3
-  - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
   - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
   command: python figures/make_figures.py --run_id {run_id} --figure S_easysci_data
   cpus: 2
@@ -261,9 +256,10 @@
 - name: figure_S_easysci_validation
   step: figures
   needs:
+  - example_atse_diagrams_figure4   # panel g draws its ATSE diagrams
   - figure4_confirmed
   - figure4_tables
-  - transfer_by_pair_group
+  - transfer_by_pair_group           # panel h with unseen_check: sign (figure_style.yaml)
   - validate_ds_count_test__transfer_finetuned_decoders__decoder_and_posterior_mean
   - validate_ds_count_test__transfer_finetuned_decoders__decoder_and_posterior_mean_support3
   - validate_ds_count_test__transfer_finetuned_decoders__zinb_mean_and_posterior_sample

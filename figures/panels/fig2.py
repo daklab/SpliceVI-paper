@@ -1,5 +1,5 @@
 """Figure 2: SpliceVI predicts junction usage across cell groups, in cell types held out of training and in single
-cells. SpliceVI is the paper's model, replicate 1, unless a panel says otherwise.
+cells. SpliceVI is the main model, replicate 1, unless a panel says otherwise.
 
     2a  known neuronal switches across AB cell groups (cluster names): the decoder's prediction from one half of the
         donors against the junction usage observed in the other half (replicates 1-3)
@@ -80,7 +80,7 @@ def _dot_rows(cfg, ax, rows, xlabel):
 
 
 def _shared_xlabel(axes, text):
-    """One x label centred under both facets (facet labels would collide)."""
+    """One x label centered under both facets (facet labels would collide)."""
     for ax in axes:
         ax.set_xlabel("")
     b0, b1 = axes[0].get_position(), axes[1].get_position()
@@ -321,16 +321,16 @@ def _switch_r_source(cfg):
 # Per-type kNN (drawn as Figure 1g)
 # ----------------------------------------------------------------------------------------------------------------------
 
-E_MODEL, E_SCVI = "SpliceVI (i′)", "scVI (expression)"
-E_MIN_CELLS, E_TIE = 30, 0.01
-E_KEYS = {"TMS": ("knn_per_type", "knn_per_type_summary"),
+KNN_MODEL, KNN_SCVI = "SpliceVI (i′)", "scVI (expression)"
+KNN_MIN_CELLS, KNN_TIE = 30, 0.01
+KNN_KEYS = {"TMS": ("knn_per_type", "knn_per_type_summary"),
           "Allen": ("knn_per_type_allen", "knn_per_type_allen_summary")}
 
 
 def _knn_table(cfg, ds="TMS"):
     """Per cell type of one atlas: the 3-replicate mean kNN accuracy of SpliceVI's joint latent and of Figure 1's scVI,
     their difference and the comparison (tie = |difference| <= 0.01). The counts must equal the summary table's."""
-    K = read_table(_inp(cfg, E_KEYS[ds][0]))
+    K = read_table(_inp(cfg, KNN_KEYS[ds][0]))
 
     # Per model and type: mean, range and replicates
     g = K.groupby(["model", "type"]).agg(knn=("knn", "mean"),
@@ -340,29 +340,29 @@ def _knn_table(cfg, ds="TMS"):
                                          replicates=("knn", "size"))
 
     # SpliceVI against scVI, types with enough test cells
-    T = (g.loc[E_MODEL].join(g.loc[E_SCVI][["knn", "knn_min", "knn_max"]], rsuffix="_scvi").reset_index()
+    T = (g.loc[KNN_MODEL].join(g.loc[KNN_SCVI][["knn", "knn_min", "knn_max"]], rsuffix="_scvi").reset_index()
          .rename(columns={"type": "cell_type"}))
-    T = T[T.n_cells >= E_MIN_CELLS].rename(columns={"knn": "model", "knn_scvi": "scvi"})
+    T = T[T.n_cells >= KNN_MIN_CELLS].rename(columns={"knn": "model", "knn_scvi": "scvi"})
     T["diff"] = T.model - T.scvi
-    T["call"] = np.where(T["diff"] > E_TIE, "higher", np.where(T["diff"] < -E_TIE, "lower", "tied"))
+    T["call"] = np.where(T["diff"] > KNN_TIE, "higher", np.where(T["diff"] < -KNN_TIE, "lower", "tied"))
 
     # Check: the counts of the summary table
-    s = read_table(_inp(cfg, E_KEYS[ds][1])).set_index("model").loc[E_MODEL]
+    s = read_table(_inp(cfg, KNN_KEYS[ds][1])).set_index("model").loc[KNN_MODEL]
     c = T.call.value_counts()
     assert (len(T), c.get("higher", 0), c.get("lower", 0), c.get("tied", 0), int((T["diff"] > 0).sum())) == \
-        (s.types, s.higher, s.lower, s.tied, s.higher_strict), f"panel e counts differ from the {ds} summary table"
+        (s.types, s.higher, s.lower, s.tied, s.higher_strict), f"Figure 1g counts differ from the {ds} summary table"
 
     return T.assign(dataset=ds)
 
 
 def _knn_source(cfg):
     """Source data of the per-type kNN panel."""
-    return {"Fig2d_knn_per_type": _knn_table(cfg).drop(columns="dataset"),
-            "Fig2d_knn_per_type_per_replicate": read_table(_inp(cfg, "knn_per_type")),
-            "Fig2d_knn_per_type_counts": read_table(_inp(cfg, "knn_per_type_summary")),
-            "Fig2d_knn_per_type_allen": _knn_table(cfg, "Allen").drop(columns="dataset"),
-            "Fig2d_knn_per_type_allen_per_replicate": read_table(_inp(cfg, "knn_per_type_allen")),
-            "Fig2d_knn_per_type_allen_counts": read_table(_inp(cfg, "knn_per_type_allen_summary"))}
+    return {"Fig1g_knn_per_type": _knn_table(cfg).drop(columns="dataset"),
+            "Fig1g_knn_per_type_per_replicate": read_table(_inp(cfg, "knn_per_type")),
+            "Fig1g_knn_per_type_counts": read_table(_inp(cfg, "knn_per_type_summary")),
+            "Fig1g_knn_per_type_allen": _knn_table(cfg, "Allen").drop(columns="dataset"),
+            "Fig1g_knn_per_type_allen_per_replicate": read_table(_inp(cfg, "knn_per_type_allen")),
+            "Fig1g_knn_per_type_allen_counts": read_table(_inp(cfg, "knn_per_type_allen_summary"))}
 
 
 def _knn_key(cfg, fig, lines, side, W, H, key_right):
@@ -394,7 +394,7 @@ def _knn_key(cfg, fig, lines, side, W, H, key_right):
 
 def panel_knn(cfg, fig, key_right=False):
     """Per-type kNN, compact: SpliceVI's joint latent against Figure 1's scVI, cell types with >= 30 test cells, TMS
-    and AB in the atlas colours (`data:`); band = within 0.01. key_right puts the key beside the scatter."""
+    and AB in the atlas colors (`data:`); band = within 0.01. key_right puts the key beside the scatter."""
     W, H = container_mm(fig)
     KW = 27.0 if key_right else 0.0
 
@@ -406,7 +406,7 @@ def panel_knn(cfg, fig, key_right=False):
     # The tie band and the identity line, from the next 0.1 below the smallest accuracy
     lo = np.floor(min(min(K.scvi.min(), K.model.min()) for K in T.values()) * 10) / 10
     xs = np.array([lo, 1.0])
-    ax.fill_between(xs, xs - E_TIE, xs + E_TIE, color=color(cfg, "band"), alpha=cfg["band_alpha"]["chance"],
+    ax.fill_between(xs, xs - KNN_TIE, xs + KNN_TIE, color=color(cfg, "band"), alpha=cfg["band_alpha"]["chance"],
                     linewidth=0, zorder=0)
     ax.plot(xs, xs, color=color(cfg, "connector"), lw=cfg["style"]["line"]["reference_pt"], zorder=1)
 
@@ -608,7 +608,7 @@ def _cartoon_text(cfg, ax, x, y, s_, **kw):
 
 def _nrxn_cartoon(cfg, ax, t_, y0, h, alt):
     """The Nrxn SS4 ATSE: upstream exon, the 90-nt SS4 exon and the downstream exon, the inclusion junctions above
-    (labelled with the rows that plot them) and the skipping junction below."""
+    (labeled with the rows that plot them) and the skipping junction below."""
     ink, gray = resolve_color(cfg, "ink"), resolve_color(cfg, "gray")
     light = resolve_color(cfg, "light_gray")
     ex = [(2.0, 10.0, "white", ""), (21.0, 28.0, alt, "SS4"), (39.0, 47.0, "white", "")]
@@ -769,7 +769,7 @@ def _switch_row_labels(cfg, ax, ev, r, dec):
 
 
 def _block_labels(cfg, top, order, cls):
-    """The block labels above the top row (a block of a few columns is labelled from its right edge)."""
+    """The block labels above the top row (a block of a few columns is labeled from its right edge)."""
     sm, ink = cfg["style"]["font"]["small_pt"], resolve_color(cfg, "ink")
     for c in BLOCKS:
         idx = [i for i, gname in enumerate(order) if cls[gname] == c]

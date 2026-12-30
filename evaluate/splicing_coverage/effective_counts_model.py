@@ -1,6 +1,6 @@
 """The effective counts per observed (cell, ATSE) that SpliceVI's fitted Dirichlet-multinomial implies (the
-splicing coverage supplementary figure, panels c and d), for one dataset's TEST cells: how many independent counts
-the reads are worth.
+splicing coverage supplementary figure, panels c and d; its read counts also give panel b), for one dataset's TEST
+cells: how many independent counts the reads are worth.
 
 For n reads on an ATSE in a cell, M_eff = n / (1 + (n - 1) rho) with rho = 1 / (1 + phi), where phi is the ATSE's
 fitted concentration (the model's get_phi, mapped to junctions through its junction -> ATSE matrix).

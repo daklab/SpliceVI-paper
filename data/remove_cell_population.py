@@ -3,7 +3,7 @@
 never see that population ("leave one cell population out").
 
 Everything else (genes, junctions, layers, obsm, uns) is carried over unchanged for the kept cells, and the removed
-population is recorded in uns["loco_heldout"] (the name the paper's files use). Before writing, the script checks that
+population is recorded in uns["loco_heldout"] (the name the original files use). Before writing, the script checks that
     - no cell of the removed population is left,
     - the kept cells' read counts (row sums of both count layers) and a sample of 500 cells' PSI equal the input's,
     - the expression and splicing modalities keep the same cells in the same order.

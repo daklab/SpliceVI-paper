@@ -42,7 +42,7 @@ def ds_rows(model, mdata, first, second, identity: dict, settings) -> list:
                                             **settings["differential_splicing"])
         observed_both = (table.n_obs_group1 > 0) & (table.n_obs_group2 > 0)
 
-        # The DS junctions at each nominal FDR (the paper's column names: events = ATSEs)
+        # The DS junctions at each nominal FDR (the original column names: events = ATSEs)
         for fdr in rule["nominal_fdrs"]:
             significant = np.asarray(significant_at_fdr(table.proba_ds, fdr), bool)
             rows.append(dict(identity,

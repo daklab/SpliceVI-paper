@@ -5,19 +5,36 @@
 # Leave a value as it is when the steps that need it will not be run (for example the comparison methods' tools).
 
 # Input data of a full run, read only (a run never writes here). Rebuilding the figures and the ledger from the tables
-# of the paper's Zenodo record needs none of them. The data step builds the training and test files from model_ready
-# and easysci; the deposited MuData files are those outputs. To rebuild only the figures and the ledger, leave every key
+# of the Zenodo record needs none of them. The data step builds the training and test files from the model-ready
+# files; the deposited MuData files are those outputs. To rebuild only the figures and the ledger, leave every key
 # of this section as its placeholder: no step of that route opens these files (keep the keys, the runner reads them).
 data:
-  model_ready: "<folder of the TMS and AB model-ready AnnData files (expression and splicing)>"
-  atse_catalog: "<folder of the junction preprocessing (one ledger number: the cells of the pooled junction matrix)>"
-  easysci: "<folder of the EasySci build: per-nucleus counts, metacells and model-ready MuData files>"
+  # The TMS and AB model-ready AnnData files (data/README.md), and three outputs of the preprocessing that made them,
+  # each read for ledger numbers only
+  model_ready_splicing: "<splicing AnnData of the TMS and AB cells, after the junction and cell filters (.h5ad)>"
+  model_ready_expression: "<expression AnnData of the TMS and AB cells, after the junction and cell filters (.h5ad)>"
+  splicing_before_filters: "<splicing AnnData of the TMS and AB cells before the junction and cell filters (.h5ad)>"
+  singleton_junctions: "<table of the junctions dropped as singletons (.tsv)>"
+  pooled_junction_matrix: "<pooled cell x junction matrix of the junction preprocessing (.h5ad)>"
+  # The EasySci build: junction reads per nucleus and the nucleus -> metacell table
+  easysci_nucleus_junction_counts: "<EasySci junction reads per nucleus at the AB junctions (.h5ad)>"
+  easysci_metacell_membership: "<EasySci nucleus -> metacell table (.tsv.gz)>"
+  # The EasySci model-ready AnnData files: splicing and expression of the training nuclei, the unseen nuclei and all
+  # nuclei of each metacell (data/README.md)
+  easysci_model_ready:
+    training_splicing: "<splicing AnnData of the training nuclei of each metacell (.h5ad)>"
+    training_expression: "<expression AnnData of the training nuclei of each metacell (.h5ad)>"
+    unseen_splicing: "<splicing AnnData of the unseen nuclei of each metacell (.h5ad)>"
+    unseen_expression: "<expression AnnData of the unseen nuclei of each metacell (.h5ad)>"
+    all_splicing: "<splicing AnnData of all nuclei of each metacell (.h5ad)>"
+    all_expression: "<expression AnnData of all nuclei of each metacell (.h5ad)>"
   easysci_allen_cell_type_mapping: "<EasySci cell type -> AB shared label table (.csv)>"
   leafletfa_ab_catalog: "<LeafletFA's AB catalog (.tsv.gz): PSI per cluster and junction of the seed-0 AB fit>"
-  genome_annotation: "<GENCODE vM19 (mm10) annotation folder>"
+  genome_gtf: "<GENCODE vM19 (mm10) gene annotation (.gtf)>"
+  genome_fasta: "<mm10 genome sequence matching the annotation (.fa)>"
 
 # The saved models a run starts from when it does not train them (config/saved_models.yaml): the unpacked model
-# archives of the paper's Zenodo record, one folder per saved name
+# archives of the Zenodo record, one folder per saved name
 saved_models: "<folder of the unpacked saved models>"
 
 # Where runs write: <output_root>/<run id>/<pipeline step>/...
@@ -36,6 +53,7 @@ interpreters:
   pdf_tools_python: "<python with PyMuPDF and Pillow, for placing the schematics>"
   leafletfa_python: "<python of the LeafletFA environment (Python 3.10, PyTorch with CUDA, pyro 1.9.1, numpy 1.26.4)>"
   scquint_python: "<python of the scQuint environment (Python 3.7, torch 1.6, scvi 0.5.0)>"
+  tuvi_trvi_python: "<python of the tuVI / TRVI environment (Python 3.12, PyTorch 2.5.1 with CUDA 12.1)>"
   splicevi_newer_python: "<python with SpliceVI, numpy 2.4 and PyTorch 2.11 (the every-ATSE imputation's environment)>"
 
 # Outside tools, as source folders on this machine.
@@ -44,10 +62,10 @@ tools:
   tuvi_trvi_source: "<src folder of the tuVI and TRVI code (the crecerelle package)>"
   leafletfa_source: "<folder of the LeafletFA repository>"
   splicevi_source: "<src folder of the SpliceVI package, put on the path of the interpreters that do not install it>"
-  leafletfa_fits: "<folder of the LeafletFA fits (leafletfa_fits.tar of the Zenodo record, unpacked)>"
+  leafletfa_fits: "<the leafletfa folder of the unpacked leafletfa_fits.tar of the Zenodo record (TMS/ and Allen/)>"
 
 # Fonts installed on this machine: the four Arial .ttf files (regular, bold, italic, bold italic). The figures match the
-# paper's pixel for pixel only with Arial; without it they use Liberation Sans from the repository.
+# originals pixel for pixel only with Arial; without it they use Liberation Sans from the repository.
 fonts:
   arial: []
 
@@ -60,7 +78,19 @@ scheduler:
     gpu: "<GPU partition>"
     large_memory: "<large-memory partition>"
     io: "<partition with fast access to the data folders (may equal cpu)>"
-  # GPU nodes to avoid, per environment (SLURM node list, "" for none). A job that asks for a GPU type is sent to that
+  # GPU nodes to avoid, per environment (SLURM node list, "" for none). A job that requests a GPU type is sent to that
   # type and only avoids the default list.
   exclude_gpu_nodes: {python: "", python_gpu: "", default: ""}
-  large_memory_gb: 700         # jobs asking for more memory (GB) go to the large-memory partition
+  # The hardware the original jobs ran on. Each job requests one of these names, and the value is what SLURM gets: a
+  # node feature for a CPU type (--constraint), a GPU type (--gres=gpu:<value>:1). "" runs the job on any node or GPU.
+  # Most steps give the original outputs exactly only on the original CPU type (README.md, "Hardware and exact
+  # reproduction"); elsewhere they differ in the last digits.
+  cpu_types:
+    v3: ""      # Intel Xeon E5-2697 v3 (no AVX-512)
+    v4: ""      # Intel Xeon E5-2690 v4 (no AVX-512)
+    v5: ""      # Intel Xeon Gold 6226R (AVX-512)
+    v6: ""      # AMD EPYC 9254 (AVX-512)
+  gpu_types:
+    l40s: ""    # NVIDIA L40S (the tuVI and TRVI environment has no kernels for newer GPUs)
+    b6k: ""     # the newer GPUs the LeafletFA fits and two EasySci jobs ran on
+  large_memory_gb: 700         # jobs requesting more memory (GB) go to the large-memory partition

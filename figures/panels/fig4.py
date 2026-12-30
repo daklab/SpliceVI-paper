@@ -1,16 +1,16 @@
 """Figure 4: cell-type splicing in a sparse nuclei atlas (EasySci). SpliceVI's DS junctions between 11 EasySci cell
 types (55 pairs) are checked on nuclei no model saw (the unseen nuclei), mostly where LeafCutter cannot test.
 
-Panels: a, the transfer model's decoded PSI closer to EasySci than to AB (drawn by fig3.panel_3f); b, the ATSEs
-LeafCutter can test per pair; c, SpliceVI's dPSI against the unseen nuclei's raw dPSI; d, the DS junctions LeafCutter
-could not test, validated by the unseen nuclei; e, SpliceVI against a quasi-binomial pseudobulk test at the same number
-of DS junctions per pair; f, the Prkg1 example. DS junctions are counted with read support (at least 3 metacells with
-reads in both cell types).
+Panels: a, the transfer model's decoded PSI closer to EasySci than to AB (drawn by fig3.panel_closer_to_easysci); b,
+the ATSEs LeafCutter can test per pair; c, SpliceVI's dPSI against the unseen nuclei's raw dPSI; d, the DS junctions
+LeafCutter could not test, validated by the unseen nuclei; e, SpliceVI against a quasi-binomial pseudobulk test at the
+same number of DS junctions per pair; f, the Prkg1 example. DS junctions are counted with read support (at least 3
+metacells with reads in both cell types).
 
 The functions shared with the EasySci supplementary figures (figS_easysci_data.py, figS_slain1.py) and with Figure 3
 and S_dsde_settings live here: the validation table reader (_heldout), the pair-group scatter (sign_by_group), the
 dPSI-against-raw scatter (vs_raw), the count-test scatter (count_test_scatter), the per-animal example plot
-(example_axis) and the ATSE drawing (atse_diagram). Inputs: inputs.easysci_v2 in config/figure_inputs.yaml.
+(example_axis) and the ATSE drawing (atse_diagram). Inputs: inputs.easysci in config/figure_inputs.yaml.
 """
 import json
 import os
@@ -25,7 +25,7 @@ from figures.style import (axes_in, color, container_mm, gene, method_style, ref
 
 FIG = "4"
 THRESHOLD = "FDR 0.05"
-DS_SETTINGS = ("dm_posterior_mean", "dm_posterior_sample")   # in panel order, run folders in inputs.easysci_v2.ds_runs
+DS_SETTINGS = ("dm_posterior_mean", "dm_posterior_sample")   # in panel order, run folders in inputs.easysci.ds_runs
 MIN_IN_VALIDATION = 10   # pairs with fewer DS junctions entering validation are too noisy to show
 SIZE_GROUPS = {"both large": "2 abundant types", "one small": "1 rare type", "both small": "2 rare types"}
 SIZE_SHORT = {"both large": "2 abundant", "one small": "1 rare", "both small": "2 rare"}   # narrow panels
@@ -33,10 +33,11 @@ SIZE_TITLE = "Cell types in pair\n(rare: < 500 metacells)"   # what rare means, 
 OBS_BINS = ["0", "1-2", "3-9", "10+"]
 CHECK_LABEL = {"sign": "Sign agreement", "confirmed": "DS junctions validated"}   # check -> axis wording (the data key
                                                                                  # stays "confirmed")
+# The groups of vs_raw (Figure 4c, S_easysci_data f, g), drawn in this order
 CALL_GROUPS = [("Neither", "connector", 1.5),
                ("LeafCutter only", "leafcutter", 3),
                ("Both", "significant_in_both", 3),
-               ("SpliceVI only", "splicevi_only", 7)]   # the groups of S_easysci_data e, drawn in this order
+               ("SpliceVI only", "splicevi_only", 7)]
 SIZE_KEYS = (1, 10, 100)   # ATSE reads per animal shown in the dot-size key
 DIAGRAM_H = 13.0   # mm above an example's axes for its ATSE drawing
 CELL_TYPE_SHORT = {"Cortical_projection_neurons": "Cortical\nprojection",
@@ -50,16 +51,16 @@ CELL_TYPE_SHORT = {"Cortical_projection_neurons": "Cortical\nprojection",
 # ----------------------------------------------------------------------------------------------------------------------
 
 def _es(cfg, key, model=None, run=None):
-    """The path of an inputs.easysci_v2 file, with {model} and {run} filled in when a model is given."""
-    e = cfg["inputs"]["easysci_v2"]
+    """The path of an inputs.easysci file, with {model} and {run} filled in when a model is given."""
+    e = cfg["inputs"]["easysci"]
     return os.path.join(e["dir"], e[key].format(model=model, run=run) if model else e[key])
 
 
 def _heldout(cfg, key, model, setting, check="sign"):
     """A validation table (validate_ds_junctions.py) of a model and DS setting, at FDR 0.05. With check="confirmed",
-    the table of the run that also wrote the validated shares (inputs.easysci_v2.confirmed_dir) is read and the
+    the table of the run that also wrote the validated shares (inputs.easysci.confirmed_dir) is read and the
     validated shares are put in the sign-agreement columns, so every panel reads one column name for either measure."""
-    e = cfg["inputs"]["easysci_v2"]
+    e = cfg["inputs"]["easysci"]
     if check == "confirmed":
         path = os.path.join(e["confirmed_dir"], e[key].format(model=e["models"][model], run=e["ds_runs"][setting]))
         table = pd.read_csv(path, sep="\t")
@@ -83,7 +84,7 @@ def _size(group):
 
 def _diagrams(cfg):
     """The ATSE drawings of the examples (example_atse_diagrams.py), or {} when the input is not set."""
-    e = cfg["inputs"]["easysci_v2"]
+    e = cfg["inputs"]["easysci"]
     name = e.get("example_diagrams")
     if not name:
         return {}
@@ -97,7 +98,7 @@ def _diagrams(cfg):
 
 def panel_4a(cfg, fig):
     """Panel b: the ATSEs LeafCutter could test per cell-type pair (training nuclei), by how many of the two cell types
-    are rare (< 500 training metacells), symlog axis, median printed. Input: inputs.easysci_v2.leafcutter_by_pair."""
+    are rare (< 500 training metacells), symlog axis, median printed. Input: inputs.easysci.leafcutter_by_pair."""
     lc = pd.read_csv(_es(cfg, "leafcutter_by_pair"), sep="\t")
     lc["size"] = lc.group.map(_size)
     ax = axes_in(fig, (15, 13, 2, 3))
@@ -124,10 +125,10 @@ def sign_by_group(cfg, fig, fig_id, pid, models, check="sign"):
     """Sign agreement (or the validated share) on the unseen nuclei by cell-type pair group, one strip per model (dots =
     pairs with at least MIN_IN_VALIDATION DS junctions entering validation, bar = median) beside its depth-matched
     baseline of junctions not DS. Left the DS posterior mean, right the posterior sample. models = style keys of
-    inputs.easysci_v2.models, models without results are left out."""
+    inputs.easysci.models, models without results are left out."""
     pg = pd.read_csv(_es(cfg, "pair_groups"), sep="\t")[["pair", "group"]]
     groups = list(cfg["labels"]["easysci_pair_groups"])
-    folders, runs = cfg["inputs"]["easysci_v2"]["models"], cfg["inputs"]["easysci_v2"]["ds_runs"]
+    folders, runs = cfg["inputs"]["easysci"]["models"], cfg["inputs"]["easysci"]["ds_runs"]
     models = [m for m in models
               if os.path.exists(_es(cfg, "ds_heldout_support3", folders[m], runs["dm_posterior_mean"]))]
     fs = cfg["style"]["font"]["small_pt"]
@@ -187,10 +188,10 @@ def _untestable_values(cfg, d):
 
 
 def panel_4b(cfg, fig):
-    """Panel d: SpliceVI (the paper's model, DM posterior sample, FDR 0.05) on the unseen nuclei. Per cell-type pair
+    """Panel d: SpliceVI (the main model, DM posterior sample, FDR 0.05) on the unseen nuclei. Per cell-type pair
     with at least 10 DS junctions entering validation, the validated share of its read-supported DS junctions LeafCutter
     could not test, joined by a thin line to the same pair's junctions not DS of the same read depth (gray); short
-    ticks = medians; pairs grouped by how many of the two cell types are rare. Inputs: inputs.easysci_v2
+    ticks = medians; pairs grouped by how many of the two cell types are rare. Inputs: inputs.easysci
     ds_heldout_support3, pair_groups, untestable_confirmed."""
     pg = pd.read_csv(_es(cfg, "pair_groups"), sep="\t")[["pair", "group"]]
     model = cfg["figures"][FIG].get("models", ["transfer_finetuned_decoders"])[0]
@@ -252,9 +253,9 @@ def _call_group(d):
 def vs_raw(cfg, fig, method, lab, table="leafcutter_vs_splicevi", title=None, check="sign"):
     """A method's dPSI against the pooled raw dPSI, for introns LeafCutter tested with enough raw reads in both cell
     types, colored by which method finds the intron DS; per group the r and the sign agreement (or the validated share)
-    with the raw reads. table = the inputs.easysci_v2 key of the comparison table (leafcutter_vs_splicevi: DS posterior
+    with the raw reads. table = the inputs.easysci key of the comparison table (leafcutter_vs_splicevi: DS posterior
     mean, _dmsample: posterior sample)."""
-    fc = cfg["inputs"]["easysci_v2"]
+    fc = cfg["inputs"]["easysci"]
     src = fc.get("raw_reads", "unseen")
     min_reads = fc.get("min_raw_reads", 5)
     d = pd.read_csv(_es(cfg, table), sep="\t")
@@ -297,7 +298,7 @@ def panel_4c(cfg, fig):
     """Panel c: SpliceVI against reads it never saw. SpliceVI's dPSI (main model, DS posterior mean) against the pooled
     raw dPSI of the unseen nuclei, for introns LeafCutter tested with at least 5 raw ATSE reads in each cell type,
     colored by which method finds the intron DS, with r and the validated share per group. Input:
-    inputs.easysci_v2.leafcutter_vs_splicevi (raw source and read minimum: raw_reads, min_raw_reads)."""
+    inputs.easysci.leafcutter_vs_splicevi (raw source and read minimum: raw_reads, min_raw_reads)."""
     vs_raw(cfg, fig, "splicevi", "SpliceVI", check=cfg["figures"][FIG].get("c_check", "sign"))
 
 
@@ -357,7 +358,7 @@ def count_test_scatter(cfg, fig, view, setting, axis_min=None, title_suffix="", 
     named in the plot, the text at (x, y) in data units with a leader line. anchor places the square axes in their slot
     (default centered)."""
     key = "ds_heldout_support3" if view == "support3" else "ds_heldout"
-    main = cfg["inputs"]["easysci_v2"].get("main_model", "joint")
+    main = cfg["inputs"]["easysci"].get("main_model", "joint")
     m = _count_test_pairs(cfg, key, main, view, setting, metric, check)
     fs = cfg["style"]["font"]["small_pt"]
     ax = axes_in(fig, (10, 8, 2, 13))
@@ -470,7 +471,7 @@ def example_axis(cfg, ax, t, rng, title="", legend=False, ylabel=True, ncol=3, n
     fs = cfg["style"]["font"]["small_pt"]
     t = t[t.event_reads > 0]
     cts = list(dict.fromkeys(t.cell_type))
-    main = cfg["inputs"]["easysci_v2"].get("main_model", "joint")
+    main = cfg["inputs"]["easysci"].get("main_model", "joint")
 
     # Per cell type: the animals' PSI in both read sets, and SpliceVI's PSI as a bar
     for i, ct in enumerate(cts):
@@ -504,7 +505,7 @@ def _exon_label(cfg, d, i, a, b, ln, names):
     if i not in d["alternative"]:
         return (names or {}).get(i, "")
     multi = len(d["alternative"]) > 1   # two alternative exons (e.g. mutually exclusive): A, B in transcript order
-    named = cfg["inputs"]["easysci_v2"].get("exon_names_by_coord", {}).get(f"{a}-{b}")
+    named = cfg["inputs"]["easysci"].get("exon_names_by_coord", {}).get(f"{a}-{b}")
     default = named or ("AB"[d["alternative"].index(i)] if multi and len(d["alternative"]) == 2 else f"{ln}-nt exon")
     return (names or {}).get(i, default)
 
@@ -551,12 +552,12 @@ def panel_4e(cfg, fig):
     """Panel f: the example, Prkg1's alternative first exons in cortical projection against Purkinje neurons, an ATSE
     LeafCutter could not test. One plot per junction (exon 1 (Iα) -> exon 3, exon 2 (Iβ) -> exon 3, the ATSE's two
     junctions), the ATSE drawn above both; per animal, PSI in the training nuclei (filled) and the unseen nuclei
-    (open), dot area ~ ATSE reads; line = SpliceVI (the paper's model, DM posterior sample, est_prob of its DS table);
-    cell-type labels carry the training metacells. Inputs: inputs.easysci_v2.example_trace, example_diagrams,
+    (open), dot area ~ ATSE reads; line = SpliceVI (the main model, DM posterior sample, est_prob of its DS table);
+    cell-type labels carry the training metacells. Inputs: inputs.easysci.example_trace, example_diagrams,
     cell_type_groups."""
     tr = pd.read_csv(_es(cfg, "example_trace"), sep="\t")
-    tr = tr[tr.pair == cfg["inputs"]["easysci_v2"]["example_pair"]]
-    labels = cfg["inputs"]["easysci_v2"]["example_labels"]
+    tr = tr[tr.pair == cfg["inputs"]["easysci"]["example_pair"]]
+    labels = cfg["inputs"]["easysci"]["example_labels"]
     rng = np.random.default_rng(0)
     training_metacells = pd.read_csv(_es(cfg, "cell_type_groups"), sep="\t").set_index("cell_type").units
     dg = _diagrams(cfg)
@@ -566,7 +567,7 @@ def panel_4e(cfg, fig):
     # One drawing of the ATSE above both axes (both plotted junctions highlighted), the gene above it
     if dg:
         dia = axes_in(sub_slot(fig, l, H - top - DIAGRAM_H - 1.0, W - l - r, DIAGRAM_H), (0, 0, 0, 0))
-        names = {int(k): v for k, v in cfg["inputs"]["easysci_v2"].get("example_diagram_names", {}).items()}
+        names = {int(k): v for k, v in cfg["inputs"]["easysci"].get("example_diagram_names", {}).items()}
         atse_diagram(cfg, dia, dg[list(labels)[0]], list(labels), names=names)
         dia.text(0.0, 1.0, gene(tr.gene_name.iloc[0]), transform=dia.transAxes, ha="left", va="bottom",
                  fontsize=cfg["style"]["font"]["size_pt"])
@@ -583,9 +584,9 @@ def panel_4e(cfg, fig):
 # ----------------------------------------------------------------------------------------------------------------------
 
 def panel_transfer_leakage(cfg, fig):
-    """Panel a: the transfer model's decoded PSI closer to EasySci than to AB, drawn by fig3.panel_3f."""
-    from figures.panels.fig3 import panel_3f
-    panel_3f(cfg, fig)
+    """Panel a: the transfer model's decoded PSI closer to EasySci than to AB, drawn by fig3.panel_closer_to_easysci."""
+    from figures.panels.fig3 import panel_closer_to_easysci
+    panel_closer_to_easysci(cfg, fig)
 
 
 # Panel ids are the printed letters; the functions keep their earlier names (each panel's docstring gives its letter)

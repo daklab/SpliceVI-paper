@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The precision curves of LeafCutter and of the pseudobulk count test on the downsampled AB data (Figure 3e), scored
-as SpliceVI's curves (score_ds_at_equal_precision.py).
+"""The precision curves of LeafCutter and of the pseudobulk count test on the downsampled AB data (Figure 3e; the
+LeafCutter curve also in the DS settings supplementary figure, panel c), scored as SpliceVI's curves
+(score_ds_at_equal_precision.py).
 
 Per pair, the junctions scored are the introns full-depth LeafCutter tested, and a junction is real when full-depth
 LeafCutter finds it (cluster p.adjust < fdr and |intron dPSI| >= delta_psi). The ranked junctions are those the

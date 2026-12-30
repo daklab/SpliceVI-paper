@@ -3,6 +3,10 @@
 splicing input, on the content-only input (junction usage redrawn around the population usage, ATSE reads kept) and
 on the exact population average ("popavg"), and the AUROC of planted vs other cells for each planted PSI shift.
 
+Retrained models give scores that differ from those of the original models. In AB, the splicing latent space's kNN
+accuracy and AUROC fall below the range of the original replicates, without changing the conclusions drawn from
+Figure 1 (README.md of this folder).
+
 Tables (--tables):
     record          every model's main fit, every embedding (splicing, joint or expression), on all TEST cells and on
                     the cells of the cell types tuVI and TRVI were fitted on ("crec_cells"):
@@ -17,8 +21,9 @@ Inputs:
     --embeddings_dir   <dataset>_<model>.npz (main fits) and reps/<dataset>_<model>_rep<k>.npz, each with cells, label
                        (tissue | cell type), mouse, planted and one array per <embedding>__<input>
     --leafletfa_fits   <dataset name>/<fit>/fit/fit.npz (the fit, with phi of the TRAIN cells) and the fit's exported
-                       embeddings <dataset name>/<fit>/<embeddings folder>/<dataset>_leafletfa.npz (default and folder
-                       names: config/paths.yaml tools.leafletfa_fits, settings evaluation.latents.leafletfa)
+                       embeddings <dataset name>/<fit>/<subfolder>/<dataset>_leafletfa.npz, in the one subfolder that
+                       holds them (default and fit names: config/paths.yaml tools.leafletfa_fits, settings
+                       evaluation.latents.leafletfa)
 
 Usage:
     python evaluate/latents/score_latents.py --tables record --embeddings_dir <dir> --out_dir <dir>
@@ -47,7 +52,7 @@ COLUMNS = {
     "planted": IDENTITY + ["delta", "auroc", "ci_lo", "ci_hi", "chance95", "chance_mean"],
     "planted_per_mouse": IDENTITY + ["delta", "mouse", "cells_n", "auroc"],
 }
-FILE_NAMES = {   # the paper's file names, read by the figures
+FILE_NAMES = {   # the original file names, read by the figures
     "record": {table: f"{table}.tsv" for table in COLUMNS},
     "leafletfa_live": {table: f"{table}_leafletfa_live.tsv" for table in COLUMNS},
     "replicates": {"knn": "knn_replicates.tsv", "planted": "planted_replicates.tsv"},
@@ -96,7 +101,7 @@ def tuvi_cells(embeddings_dir: str, prefix: str):
 
 def record_latents(embeddings_dir: str, settings):
     """Every model's main fit: every embedding, on all cells and on the tuVI / TRVI cells (the models fitted on those
-    cells only there), in file-name order as the paper's tables."""
+    cells only there), in file-name order as the original tables."""
     for prefix, dataset in settings["datasets"].items():
         subset = tuvi_cells(embeddings_dir, prefix)
         for path in sorted(glob.glob(os.path.join(embeddings_dir, f"{prefix}_*.npz"))):
@@ -118,6 +123,15 @@ def record_latents(embeddings_dir: str, settings):
                     yield latent_space(data, model, embedding, cells, rows, dataset, settings)
 
 
+def leafletfa_embedding_file(fit: str, prefix: str) -> str:
+    """The exported embeddings of a LeafletFA fit folder, <fit>/<subfolder>/<prefix>_leafletfa.npz. The export writes
+    them to evaluation.latents.leafletfa.embeddings_folder, the deposited fits hold them in a folder of another name,
+    so the one subfolder that has the file is used."""
+    found = glob.glob(os.path.join(fit, "*", f"{prefix}_leafletfa.npz"))
+    assert len(found) == 1, f"{fit}: expected one */{prefix}_leafletfa.npz, found {found}"
+    return found[0]
+
+
 def leafletfa_live(fits_dir: str, prefix: str, dataset: str, seed: int, settings, dtype=np.float32):
     """A LeafletFA fit's embeddings restricted to its live programs (mean phi over the TRAIN cells above the threshold)
     and re-centered within them (in double precision, stored as dtype), and the live programs (1-based)."""
@@ -127,7 +141,7 @@ def leafletfa_live(fits_dir: str, prefix: str, dataset: str, seed: int, settings
     live = np.flatnonzero(mean_phi > settings["leafletfa"]["live_min_phi"])
 
     # Every splicing embedding restricted to them and re-centered per cell
-    data = load(os.path.join(fit, settings["leafletfa"]["embeddings_folder"], f"{prefix}_leafletfa.npz"))
+    data = load(leafletfa_embedding_file(fit, prefix))
     for key in [key for key in data if key.startswith("splicing__")]:
         values = data[key][:, live].astype(np.float64)
         data[key] = (values - values.mean(1, keepdims=True)).astype(dtype)
@@ -229,7 +243,7 @@ def main():
         name = " | ".join(str(value) for value in item["identity"].values())
         log(TAG, f"{name}: kNN accuracy on the real input {scores['knn'][0]['knn_real']:.3f}")
 
-    # The columns of each table (the per-fold LeafletFA live table also lists n, as the paper's file)
+    # The columns of each table (the per-fold LeafletFA live table also lists n, as the original file)
     extra = ["replicate"] if arguments.tables == "replicates" else []
     for table, file_name in FILE_NAMES[arguments.tables].items():
         columns = COLUMNS[table] + extra

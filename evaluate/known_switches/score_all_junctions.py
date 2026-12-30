@@ -1,5 +1,5 @@
 """Scores every junction of the positive-control switch ATSEs across AB cell groups (switch classes supplementary
-figure, third row).
+figure, panel c).
 
 The ATSEs are the primary set of evaluation.known_switches. Each is decoded with its ATSE fold hidden from the encoder,
 as in score_switches.py, and the decoded PSI of all its junctions is kept. In each random half of the TEST animals, a
@@ -79,7 +79,7 @@ def decode(arguments, settings) -> None:
     decoded = decode_with_folds_hidden(model, mdata, columns, fold_of_junction, settings["decode_batch"], TAG)
 
 
-    # The per-cell file (the paper's array names)
+    # The per-cell file (the original array names)
     np.savez_compressed(
         f"{arguments.out_dir}/alljunc_cells_rep{arguments.replicate}.npz",
         DEC=decoded.astype(np.float32),

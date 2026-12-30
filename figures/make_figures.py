@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the paper's figures from the evaluation outputs: every panel alone at its printed size, the numbers behind
-each data panel, and every figure assembled on one page.
+"""Builds the figures from the evaluation outputs: every panel alone at its printed size, the numbers behind the
+panels listed in the figure module's SOURCE_DATA, and every figure assembled on one page.
 
 Outputs per figure, under <output_dir>/fig<N>/:
     panels/<id>.pdf (+ .tiff, _review.png)   each panel alone at its final printed size
-    source_data/<name>.tsv                   the numbers behind each data panel, from the figure module's SOURCE_DATA
+    source_data/<name>.tsv                   the numbers behind the panels of the figure module's SOURCE_DATA (Figures
+                                             3 and 4, S_dsde_settings, S_easysci_data and S_easysci_validation have
+                                             none, and some panels of the other figures are not listed)
     fig<N>.pdf (+ .tiff, _review.png)        the whole figure at page width with panel letters, drawn by the same panel
                                              code, with the schematics placed as vectors
 
@@ -14,7 +16,7 @@ time.
 
 The configuration is config/figure_style.yaml, config/figure_inputs.yaml and config/paths.yaml (figures/style.py
 load_config). Inputs are read from the run given by --run_id (or SPLICEVI_PAPER_RUN); --config_overlay merges a YAML
-file over the configuration, for example to read the files the paper was made from.
+file over the configuration, for example to read the files of the original runs.
 
 Usage:
     export PYTHONPATH=$PWD
@@ -41,7 +43,7 @@ from figures.style import CREATOR, MM, Slot, apply_style, load_config, save
 TAG = "FIGURES"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# The paper's figures: figure id -> panel module (supplementary figures are named by content, their numbers are in the
+# The figures: figure id -> panel module (supplementary figures are named by content, their numbers are in the
 # captions). One module can draw several figure files (FIGURES).
 FIGURE_MODULES = {
     "1": "fig1",
@@ -83,7 +85,8 @@ def panels_of(fig_id):
 
 
 def panel_size(cfg, fig_id, pid, row=()):
-    """(w, h) in mm from the configuration. Panels without code (schematics) take the row's height and 56 mm."""
+    """(w, h) in mm from the configuration. A panel the configuration gives no size (the schematics) is 56 mm wide and
+    as tall as the tallest sized panel of its row (50 mm when the row has none)."""
     panels = cfg["figures"][fig_id]["panels"]
     if pid in panels:
         return panels[pid]["w"], panels[pid]["h"]
@@ -91,7 +94,7 @@ def panel_size(cfg, fig_id, pid, row=()):
 
 
 def letter(cfg, pid):
-    """The panel letter of a panel id ("3b" -> "b", "S_umaps_a" -> "a"). Named panels (e.g. 1logo) get no letter."""
+    """The panel letter of a panel id ("3b" -> "b", "S_umaps_tms_a" -> "a"). Named panels (e.g. 1logo) get no letter."""
     name = pid.rsplit("_", 1)[1] if "_" in pid else pid.lstrip("0123456789")
     if len(name) != 1:
         return ""
@@ -189,7 +192,7 @@ def draw_cell(cfg, fig_id, page, cell, row, x, y, page_w, page_h, gap_mm, schema
 def build_assembled(cfg, fig_id, gap_mm=2.0, final_dir=None):
     """The whole figure on one page of the configured width: every panel drawn by the same function into its slot of
     the layout, plus panel letters. A layout row is a list of cells; a cell is a panel id or a list of panel ids
-    stacked top to bottom (e.g. [1a, [1c, 1b]])."""
+    stacked top to bottom (e.g. [1a, [1b, 1c]])."""
     fc = cfg["figures"][fig_id]
     page_w = cfg["style"]["width_mm"][fc["width"]]
 

@@ -18,9 +18,9 @@ LeafCutter could not test, and the three checks made on them.
                pair ranked first)
 
 The rule reads the per-junction table of the validation run of Figure 4's DS run (validate_ds_junctions.py
---junction_table, evaluation.easysci_example_candidates.validation_run).
+--junction_table; the pipeline passes it).
 
-The paper's candidates were chosen with an earlier version of this selection. It read the DS run of an earlier fit of
+The figure's candidates were chosen with an earlier version of this selection. It read the DS run of an earlier fit of
 the transfer model with fine-tuned decoders, validated by the validation script of that date, which took LeafCutter
 testability from the LeafCutter run of the unseen nuclei (since 14 Nov 2026 it is taken from the training nuclei).
 Run as it is now, the selection keeps Slain1's skipping junction at rank 11, passing in the same four cell-type pairs
@@ -253,7 +253,7 @@ def atlas_check(top: pd.DataFrame, export: pd.DataFrame, clusters: dict) -> pd.D
     for _, candidate in top.iterrows():
         type_a, type_b = candidate.pair.split("__vs__")
         row = dict(gene=candidate.gene_name, pair=candidate.pair, junction_id=candidate.junction_id,
-                   v9_dpsi=candidate.dpsi)   # the paper's column name: SpliceVI's dPSI of the run read
+                   splicevi_dpsi=candidate.dpsi)   # the original column name: SpliceVI's dPSI of the run read
 
         # Cell types without an AB counterpart are not checked
         if type_a not in clusters or type_b not in clusters:
@@ -279,8 +279,8 @@ def atlas_check(top: pd.DataFrame, export: pd.DataFrame, clusters: dict) -> pd.D
             verdicts.append(f"{method} {verdict}")
         rows.append(dict(row, allen="; ".join(verdicts)))
 
-    # The paper's column order
-    columns = ["gene", "pair", "junction_id", "v9_dpsi"] + [f"{side}_{name}" for side in "AB" for name in (
+    # The original column order
+    columns = ["gene", "pair", "junction_id", "splicevi_dpsi"] + [f"{side}_{name}" for side in "AB" for name in (
         "clusters", "event_reads", "junction_reads", "cells", "raw_psi", "lfa_psi")] + ["allen"]
     return pd.DataFrame(rows).reindex(columns=columns)
 
@@ -305,8 +305,7 @@ def parse_arguments():
     parser.add_argument("step", choices=["select", "structure", "atlas"])
     parser.add_argument("--junction_table", help="select: the validation run's ds_calls_fdr0.05.tsv.gz")
     parser.add_argument("--mdata", help="structure: EasySci training nuclei (the junction catalog)")
-    parser.add_argument("--gtf", default=os.path.join(load_config()["paths"]["data"]["genome_annotation"], "genes",
-                                                      "genes.gtf"))
+    parser.add_argument("--gtf", default=load_config()["paths"]["data"]["genome_gtf"])
     parser.add_argument("--allen_mdata", help="atlas: the AB MuData with every cell (cluster labels)")
     parser.add_argument("--leafletfa_table", default=load_config()["paths"]["data"]["leafletfa_ab_catalog"],
                         help="atlas: LeafletFA's AB export, per cluster and junction")
@@ -347,7 +346,7 @@ def main():
         cassettes.to_csv(os.path.join(out, "cassette_exons.tsv"), sep="\t", index=False)
     else:
         broad_of = cluster_broad_types(arguments.allen_mdata)
-        pd.DataFrame({"row_0": broad_of.index, "broad": broad_of.values}).to_csv(   # the paper's column names
+        pd.DataFrame({"row_0": broad_of.index, "broad": broad_of.values}).to_csv(   # the original column names
             os.path.join(out, "allen_cluster_to_broad.tsv"), sep="\t", index=False)
         clusters = counterpart_clusters(broad_of)
         export = leafletfa_rows(arguments.leafletfa_table, set(top.junction_id))

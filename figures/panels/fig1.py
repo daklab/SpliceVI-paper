@@ -6,7 +6,7 @@ text and geometry of the logo: `logo:` in config/figure_style.yaml. Colors and l
 its positions and wording: LAYOUT below. Panel 1b (cartoon): `presence_cartoon:`. Data panels c-e: inputs.fig1. Panel
 sizes: figures."1". Color rule for logo and diagram: teal = SpliceVI joint (`splicevi`), indigo = gene expression
 (`splicevi_expression`), yellow = splicing (`splicevi_splicing`). Models in c, d and e use their `methods:` styles.
-Panel f shows UMAPs (inputs.figS_umaps), panel g the per-type kNN drawn by Figure 2's code.
+Panel f shows UMAPs (inputs.figS_umaps), panel g the per-type kNN drawn by fig2.panel_knn.
 """
 import functools
 import os
@@ -256,7 +256,7 @@ def panel_1a(cfg, fig):
 
 # Model names in the readout tables -> the readout's model keys (kept in the source data)
 READOUT_NAME = {"LeafletFA (live programs)": "leafletfa",
-                "SpliceVI (i′)": "devp",
+                "SpliceVI (i′)": "splicevi",
                 "SpliceVI std (raw ψ)": "std",
                 "Crecerelle tuVI": "tuvi",
                 "Crecerelle TRVI": "trvi",
@@ -264,8 +264,8 @@ READOUT_NAME = {"LeafletFA (live programs)": "leafletfa",
                 "scQuint": "scquint",
                 "scVI (expression)": "scvi"}
 # Same model order in every panel (no raw-PSI ablation)
-MODEL_ORDER = ["devp", "tuvi", "trvi", "leafletfa", "scquint", "scvi"]
-STYLE_KEY = {"devp": "splicevi",
+MODEL_ORDER = ["splicevi", "tuvi", "trvi", "leafletfa", "scquint", "scvi"]
+STYLE_KEY = {"splicevi": "splicevi",
              "std": "splicevi_raw_psi",
              "tuvi": "tuvi",
              "trvi": "trvi",
@@ -280,10 +280,10 @@ LEAFLETFA_EMBEDDING = "live programs (mean TRAIN phi > 0.01)"
 IN_INPUT_ATSES = "ATSEs inside tuVI / TRVI input"
 
 
-def _v2(cfg):
-    """Layout v2: stacked model key right of c (no direct model labels in c and e, no bottom key row), less text in d
-    and e, g's key beside its scatter. Off unless figures."1".layout_v2 is set."""
-    return bool(cfg["figures"][FIG].get("layout_v2", False))
+def _stacked_key(cfg):
+    """The stacked-key layout: stacked model key right of c (no direct model labels in c and e, no bottom key row),
+    less text in d and e, g's key beside its scatter. Off unless figures."1".stacked_key is set."""
+    return bool(cfg["figures"][FIG].get("stacked_key", False))
 
 
 def _in_input(cfg):
@@ -292,9 +292,6 @@ def _in_input(cfg):
     mouse-bootstrap interval)."""
     inputs = cfg["inputs"]["tuvi_input"]
     table = pd.read_csv(os.path.join(inputs["dir"], inputs["table"]), sep="\t")
-    if cfg["figures"][FIG].get("c_input_more") and inputs.get("table_more"):   # scQuint / LeafletFA on the same ATSEs
-        table = pd.concat([table, pd.read_csv(os.path.join(inputs["dir"], inputs["table_more"]), sep="\t")],
-                          ignore_index=True)
     table = table[table.embedding == "splicing"].copy()
     table["model_key"] = table.model.map(READOUT_NAME)
     return table.rename(columns={"auroc_tu_events": "auroc",
@@ -378,7 +375,7 @@ def _has_replicates(cfg):
 
 def _style1(cfg, key):
     """`method_style` with Figure 1's own labels (`figures."1".labels`, e.g. SpliceVI = its splicing latent here,
-    where Figure 2 shows the joint latent under the same style key)."""
+    where 1g and Figure 2 show the joint latent under the same style key)."""
     style = method_style(cfg, key)
     style["label"] = cfg["figures"][FIG].get("labels", {}).get(key, style["label"])
     return style
@@ -505,7 +502,7 @@ def _1c_in_input_curve(ax, in_input, dataset, model_key, i, style):
     """Panel c: one model's AUROC on the ATSEs inside tuVI / TRVI's input (same color, open marker, dashed, 95 %
     interval). Returns its AUROC at the largest delta."""
     rows = in_input[(in_input.dataset == dataset) & (in_input.model_key == model_key)].sort_values("delta")
-    x = rows.delta.values + (i - 3) * 0.0025 + (0.0015 if model_key in ("devp", "leafletfa", "scquint") else 0.0)
+    x = rows.delta.values + (i - 3) * 0.0025 + (0.0015 if model_key in ("splicevi", "leafletfa", "scquint") else 0.0)
     ax.errorbar(x,
                 rows.auroc,
                 yerr=np.vstack([rows.auroc - rows.ci_lo, rows.ci_hi - rows.auroc]),
@@ -536,8 +533,7 @@ def _1c_facet(cfg, ax, rows, dataset, deltas, in_input, ends):
         style = _style1(cfg, STYLE_KEY[model_key])
 
         # The test on the ATSEs inside tuVI / TRVI's input (tuVI and TRVI are drawn only from it)
-        more = options.get("c_input_more") and model_key in ("leafletfa", "scquint")
-        if model_key in IN_INPUT or (model_key == "devp" and splicevi_in_input) or more:
+        if model_key in IN_INPUT or (model_key == "splicevi" and splicevi_in_input):
             end = _1c_in_input_curve(ax, in_input, dataset, model_key, i, style)
             if model_key in IN_INPUT:
                 if ends is not None:
@@ -548,7 +544,7 @@ def _1c_facet(cfg, ax, rows, dataset, deltas, in_input, ends):
         if model_key == "scvi":
             ax.plot(deltas, [model_rows.auroc.mean()] * len(deltas), color=style["color"],
                     linestyle=style["linestyle"], lw=cfg["style"]["line"]["reference_pt"])
-            if not _v2(cfg):   # v2: scVI is in the stacked key
+            if not _stacked_key(cfg):   # stacked key: scVI is in the key
                 ax.text(deltas[-1] + 0.012, model_rows.auroc.mean() - 0.014, "scVI", fontsize=small, color=gray,
                         va="top")
             continue
@@ -559,7 +555,7 @@ def _1c_facet(cfg, ax, rows, dataset, deltas, in_input, ends):
                     yerr=_yerr(cfg, model_rows, "auroc"),
                     elinewidth=0.8,
                     capsize=0,
-                    zorder=4 if model_key == "devp" else 3,
+                    zorder=4 if model_key == "splicevi" else 3,
                     **style)
         if ends is not None:
             ends.append((float(model_rows.auroc.iloc[-1]), _short(style["label"]), style["color"]))
@@ -579,13 +575,13 @@ def panel_1c(cfg, fig):
     summary = _summary(cfg, "planted")
     deltas = sorted(summary.delta.unique())
     small, gray = cfg["style"]["font"]["small_pt"], color(cfg, "scvi")
-    v2 = _v2(cfg)
+    stacked = _stacked_key(cfg)
     c_tuvi = options.get("c_tuvi", "hide")
-    needs_in_input = c_tuvi == "input" or options.get("c_splicevi_input", False) or options.get("c_input_more")
+    needs_in_input = c_tuvi == "input" or options.get("c_splicevi_input", False)
     in_input = _in_input(cfg) if needs_in_input else None
 
-    # Facets (right margin: the stacked model key in v2, else the direct model labels)
-    axes, _ = facets(cfg, fig, right_mm=24.0 if v2 else 17.5, names=MAIN_LABEL)
+    # Facets (right margin: the stacked model key, else the direct model labels)
+    axes, _ = facets(cfg, fig, right_mm=24.0 if stacked else 17.5, names=MAIN_LABEL)
     ends = []
     for ax, dataset in zip(axes, DSETS):
         _1c_facet(cfg, ax, summary[summary.dataset == dataset], dataset, deltas, in_input,
@@ -597,8 +593,8 @@ def panel_1c(cfg, fig):
     getattr(fig, "page", fig).canvas.draw()
     height_pt = right.get_window_extent().height / getattr(fig, "page", fig).canvas.figure.dpi * 72
 
-    # v2: one model per line right of the AB facet, then the in-input coding. Else direct labels at the line ends
-    if v2:
+    # Stacked key: one model per line right of the AB facet, then the in-input coding. Else labels at the line ends
+    if stacked:
         handles = _model_handles(cfg, summary, with_n=False, two_line=True)
         if c_tuvi == "input":
             handles.append(Line2D([], [], color=gray, linestyle=IN_INPUT_LS, marker="o", markerfacecolor="white",
@@ -632,7 +628,7 @@ def _1c_source(cfg):
     # tuVI / TRVI as drawn in c: the in-input test (open markers, dashed)
     if cfg["figures"][FIG].get("c_tuvi", "hide") == "input":
         in_input = _in_input(cfg)
-        keep = ["tuvi", "trvi"] + (["devp"] if cfg["figures"][FIG].get("c_splicevi_input", False) else [])
+        keep = ["tuvi", "trvi"] + (["splicevi"] if cfg["figures"][FIG].get("c_splicevi_input", False) else [])
         in_input = in_input[in_input.model_key.isin(keep)][columns].copy()
         in_input["atse_set"] = IN_INPUT_ATSES
         in_input["ci_method"] = CI_METHOD
@@ -939,15 +935,15 @@ def _1d_scvi_same_cells(cfg, ax, rows, keys, scvi_same_cells, scvi_all):
 def _1d_facet(cfg, ax, summary, readout, dataset, keys, is_last):
     """Panel d, one atlas: the kNN rows, the drop column, the scVI marks and the axis limits."""
     small, gray, ink = cfg["style"]["font"]["small_pt"], color(cfg, "scvi"), resolve_color(cfg, "ink")
-    v2 = _v2(cfg)
+    stacked = _stacked_key(cfg)
     here = summary[summary.dataset == dataset]
     rows = [(_style1(cfg, STYLE_KEY[k])["label"], _style1(cfg, STYLE_KEY[k]), here[here.model_key == k].iloc[0])
             for k in keys]
     knn_rows(cfg, ax, rows)
 
-    # Label the top row's (SpliceVI's) exact-average tick, at the far left (v2: the key says "exact average")
+    # Label the top row's (SpliceVI's) exact-average tick, at the far left (stacked key: the key says "exact average")
     top = rows[0][2]
-    if not v2:
+    if not stacked:
         ax.annotate("exact\navg.",
                     xy=(top.knn_popavg, len(rows) - 1 + 0.12),
                     xytext=(top.knn_popavg, len(rows) - 1 + 0.42),
@@ -958,13 +954,13 @@ def _1d_facet(cfg, ax, summary, readout, dataset, keys, is_last):
                     linespacing=0.9,
                     arrowprops=dict(arrowstyle="-", color=gray, lw=0.5, shrinkA=0, shrinkB=0))
 
-    # The drop column right of the facet, and in the right facet what it is (v2: in the caption)
+    # The drop column right of the facet, and in the right facet what it is (stacked key: in the caption)
     for i, (_, _, row) in enumerate(rows):
         ax.text(1.06, len(rows) - 1 - i, f"{round(row.drop_contentonly, 2) + 0.0:.2f}".replace("-", "−"),
                 transform=ax.get_yaxis_transform(), fontsize=small, color=ink, va="center", ha="left")
     ax.text(1.06, len(rows) - 0.45, "drop", transform=ax.get_yaxis_transform(), fontsize=small, color=gray,
             va="bottom", ha="left")
-    if is_last and not v2:
+    if is_last and not stacked:
         ax.annotate(D_LABEL, xy=(1.0, 0.5), xycoords="axes fraction", xytext=(10.6 * 72 / 25.4, 0),
                     textcoords="offset points", rotation=270, ha="center", va="center", fontsize=small, color=ink,
                     linespacing=1.0, annotation_clip=False)
@@ -1000,17 +996,17 @@ def panel_1d(cfg, fig):
     summary, readout = _summary(cfg, "knn"), _live(cfg, "knn")
     small, ink = cfg["style"]["font"]["small_pt"], resolve_color(cfg, "ink")
     keys = [k for k in MODEL_ORDER if k != "scvi" and k in set(summary.model_key)]
-    v2 = _v2(cfg)
+    stacked = _stacked_key(cfg)
 
-    # Facets (right margin: the drop label, none in v2)
-    axes, legend = facets(cfg, fig, left_mm=33.0, legend_mm=5.0, right_mm=8.0 if v2 else 14.0, gap_mm=9.0,
+    # Facets (right margin: the drop label, none with the stacked key)
+    axes, legend = facets(cfg, fig, left_mm=33.0, legend_mm=5.0, right_mm=8.0 if stacked else 14.0, gap_mm=9.0,
                           names=MAIN_LABEL)
     for ax, dataset in zip(axes, DSETS):
         _1d_facet(cfg, ax, summary, readout, dataset, keys, ax is axes[-1])
 
-    # Encoding key, and what a larger drop means (v2: in the caption)
+    # Encoding key, and what a larger drop means (stacked key: in the caption)
     legend.legend(handles=encoding_handles(cfg, "PSI resampled"), loc="center left", ncol=3, borderaxespad=0.2)
-    if not v2:
+    if not stacked:
         legend.text(1.0, 0.5, D_NOTE, transform=legend.transAxes, ha="right", va="center", fontsize=small, color=ink)
     _test_tag(cfg, axes[0], "Test 2", dx_mm=27.0)
 
@@ -1033,7 +1029,7 @@ def _1d_source(cfg):
 # ----------------------------------------------------------------------------------------------------------------------
 
 E_NOTE = "shift δ = 0.1 (10% of an ATSE's usage moved)"
-E_LABELED = {"devp", "leafletfa"}   # points labeled directly
+E_LABELED = {"splicevi", "leafletfa"}   # points labeled directly
 # Pre-registered: a model reads splicing if its kNN drop >= 0.10 and its AUROC interval lies above chance
 DROP_THRESHOLD = 0.10
 TUVI_READOUT_NAME = {"tuvi": "Crecerelle tuVI", "trvi": "Crecerelle TRVI"}
@@ -1073,7 +1069,7 @@ def _1e_in_input_point(cfg, point, dataset, model_key):
 
 
 def _1e_point(cfg, ax, point, model_key, open_marker):
-    """Panel e: one model's point with its replicate ranges, labeled directly for E_LABELED outside v2."""
+    """Panel e: one model's point with its replicate ranges, labeled directly for E_LABELED without the stacked key."""
     small = cfg["style"]["font"]["small_pt"]
     many_knn, many_planted = point.n_rep_knn.values > 1, point.n_rep_planted.values > 1
     xerr = np.vstack([np.where(many_knn, point.drop_contentonly - point.drop_contentonly_min, 0.0),
@@ -1092,7 +1088,7 @@ def _1e_point(cfg, ax, point, model_key, open_marker):
                 **style)
 
     # Direct label next to the point (left of it near the right edge, LeafletFA below-right of its error bars)
-    if model_key in E_LABELED and not _v2(cfg):
+    if model_key in E_LABELED and not _stacked_key(cfg):
         x, y = float(point.drop_contentonly.iloc[0]), float(point.auroc.iloc[0])
         right = x > 0.33
         below = model_key == "leafletfa"
@@ -1150,7 +1146,7 @@ def panel_1e(cfg, fig):
 
     axes[0].set_ylim(0.45, 1.03)
     axes[0].set_ylabel("Shifted cells found\n(AUROC), δ = 0.1")   # short first line: clear of the panel letter
-    if not _v2(cfg):   # v2: in the caption (the strip stays, so e's axes line up with d's)
+    if not _stacked_key(cfg):   # stacked key: in the caption (the strip stays, so e's axes line up with d's)
         legend.text(0.5, 0.5, E_NOTE, transform=legend.transAxes, ha="center", va="center",
                     fontsize=cfg["style"]["font"]["small_pt"], color=resolve_color(cfg, "ink"))
 
@@ -1213,7 +1209,6 @@ def _1e_replicate_calls(cfg):
 
 # Resampled-PSI column of panel f: SpliceVI's clusters dissolve (expected), tuVI's remain (not)
 F_MARKS = {"splicevi": "check", "tuvi": "cross"}
-MARK_COLORS = {"check": "#009E73", "cross": "#D55E00"}   # Okabe-Ito bluish green and vermillion (colorblind-safe pair)
 
 
 def _outcome_mark(cfg, ax, kind, side_mm):
@@ -1230,7 +1225,7 @@ def _outcome_mark(cfg, ax, kind, side_mm):
         xs, ys = zip(*points)
         ax.plot(xs, ys,
                 transform=ax.transAxes,
-                color=MARK_COLORS[kind],
+                color=cfg["figures"][FIG]["f_mark_colors"][kind],
                 lw=1.6,
                 solid_capstyle="round",
                 solid_joinstyle="round",
@@ -1310,13 +1305,13 @@ def panel_1f(cfg, fig):
 def panel_1g(cfg, fig):
     """Per-type kNN in SpliceVI's joint latent against the matched scVI latent, drawn by fig2.panel_knn."""
     from figures.panels.fig2 import panel_knn
-    panel_knn(cfg, fig, key_right=_v2(cfg))
+    panel_knn(cfg, fig, key_right=_stacked_key(cfg))
 
 
 def _1g_source(cfg):
-    """Source data of panel g: Figure 2's per-type kNN tables under Figure 1 names."""
+    """Source data of panel g: the per-type kNN tables (fig2._knn_source)."""
     from figures.panels.fig2 import _knn_source
-    return {name.replace("Fig2d", "Fig1g"): table for name, table in _knn_source(cfg).items()}
+    return _knn_source(cfg)
 
 
 PANELS = {"1logo": panel_1logo,

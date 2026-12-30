@@ -46,7 +46,7 @@ def null_r(sources, key: str, seed: int) -> float:
     scores = sources.table("held_out_populations.random_cell", {"key": key, "seed": seed})
     values = scores[(scores.bootstrap == "event") & (scores.kind == "r") & (scores.predictor == NULL)].value
 
-    # The null's r is written twice, both rows the same
+    # The null's r is one row of the file
     assert len(values) >= 1 and values.nunique() == 1, (key, seed, values.tolist())
 
     return float(values.iloc[0])

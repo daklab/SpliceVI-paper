@@ -19,10 +19,10 @@
   command: python evaluate/significant_counts/significant_counts.py counts --splicevi_de_ds_dir {run}/evaluate/splicevi_de_ds
     --full_depth_pairs {run}/evaluate/downsampled_allen/pairs_full --thinned_pairs {run}/evaluate/downsampled_allen/pairs_thinned
     --downsampled_mdata {run}/data/downsampled_allen/mdata/thinned.h5mu --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train
-    --count_test_dir {run}/evaluate/easysci/count_test --easysci_mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --count_test_dir {run}/evaluate/easysci/count_test --easysci_mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/significant_counts
   cpus: 2
-  memory_gb: 1
+  memory_gb: 16                # 1 GB ran out of memory (it reads every pair's DS table)
   time: 0:30:00
   cpu: v3
   environments:
@@ -48,7 +48,7 @@
     --full_depth_mdata {run}/data/downsampled_allen/mdata/full.h5mu --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train
     --out_dir {run}/evaluate/significant_counts
   cpus: 2
-  memory_gb: 1
+  memory_gb: 16                # 1 GB ran out of memory (it reads every pair's DS table)
   time: 0:15:00
   cpu: v4
   environments:

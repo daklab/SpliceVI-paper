@@ -4,7 +4,7 @@ data): how it was chosen, its reads and SpliceVI's PSI per metacell, its DS stat
 
     candidates   junctions full-depth LeafCutter finds (cluster p.adjust < 0.05, |dPSI| >= 0.1), downsampled
                  LeafCutter does not, and SpliceVI on the downsampled data does (DM posterior sample, DS junctions at
-                 the settings' candidates_fdr of 0.2, the level the paper's list was made from, read support 3)
+                 the settings' candidates_fdr of 0.2, the level the original list was made from, read support 3)
                  -> fig3g_example_candidates.tsv
     decode       for every junction of the ATSEs of the candidate junctions of the settings, per metacell of the four
                  neuron types: the full-depth and downsampled reads (junction K, ATSE N) and the downsampled model's
@@ -56,7 +56,7 @@ SETTINGS = setting("evaluation.downsampled_allen.figure3_example")
 FDR = setting("differential_testing.fdr")
 DELTA_PSI = setting("differential_testing.delta_psi")
 MIN_SUPPORT = setting("differential_testing.min_cells_with_reads")
-CANDIDATES_FDR = SETTINGS["candidates_fdr"]   # the level of the paper's candidate list
+CANDIDATES_FDR = SETTINGS["candidates_fdr"]   # the level of the original candidate list
 BATCH_SIZE = 512   # metacells decoded at once
 
 
@@ -86,7 +86,7 @@ def candidates(arguments) -> pd.DataFrame:
         ds = pd.read_csv(ds_path)
         ds["intron"] = ds.junction_id.map(intron_of)
         ds["dpsi_svi"] = ds.est_prob1 - ds.est_prob2
-        ds["is_ds_fdr"] = np.asarray(significant_at_fdr(ds.proba_ds, CANDIDATES_FDR))   # whatever FDR the table stores
+        ds["is_ds_fdr"] = np.asarray(significant_at_fdr(ds.proba_ds, CANDIDATES_FDR))   # recomputed at candidates_fdr
 
         # Found by full-depth LeafCutter and SpliceVI (with read support), missed by downsampled LeafCutter
         chosen = ds[ds.is_ds_fdr
@@ -100,7 +100,7 @@ def candidates(arguments) -> pd.DataFrame:
         chosen["thin_tested"] = chosen.intron.isin(thinned.index)
         chosen["padj_thin"] = thinned["p.adjust"].reindex(chosen.intron).values
 
-        # True when full-depth LeafCutter's dPSI and SpliceVI's have opposite signs (the paper's column name, kept)
+        # True when full-depth LeafCutter's dPSI and SpliceVI's have opposite signs (the original column name, kept)
         chosen["same_sign"] = np.sign(chosen.dpsi_full) == np.sign(-chosen.dpsi_svi)
         chosen["pair"], chosen["group"] = pair, neuron_glia_pair_group(pair)
         rows.append(chosen)
@@ -185,7 +185,7 @@ def decode(downsampled_mdata: str, full_depth_mdata: str, model_dir: str) -> pd.
     if undo:
         undo()
 
-    # One row per junction and metacell (the paper's column names)
+    # One row per junction and metacell (the original column names)
     tables = []
     for index, (gene, candidate, junction) in enumerate(labels):
         tables.append(pd.DataFrame(dict(
@@ -388,8 +388,7 @@ def parse_arguments():
                              "run of the settings (evaluation.downsampled_allen.figure3_example.ds_run, "
                              "<run>/<setting>)")
     parser.add_argument("--model_dir", help="decode: the model trained on the downsampled AB data")
-    parser.add_argument("--gtf", default=os.path.join(load_config()["paths"]["data"]["genome_annotation"], "genes",
-                                                      "genes.gtf"))
+    parser.add_argument("--gtf", default=load_config()["paths"]["data"]["genome_gtf"])
     parser.add_argument("--out_dir", required=True)
     arguments = parser.parse_args()
 
@@ -416,7 +415,7 @@ def main():
         """Writes one table (tab-separated) to the output folder."""
         table.to_csv(os.path.join(out, name), sep="\t", **options)
 
-    # One step, each writing its table under the paper's file name
+    # One step, each writing its table under the original file name
     if arguments.step == "candidates":
         write(candidates(arguments), "fig3g_example_candidates.tsv", index=False)
     elif arguments.step == "decode":

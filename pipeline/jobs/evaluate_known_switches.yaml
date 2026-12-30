@@ -19,7 +19,6 @@
   cpu: '{setting:evaluation.known_switches.cpu.score.{rep}}'
   environments:
   - python
-  threads: 8
 - name: score_all_junctions
   step: evaluate
   needs:
@@ -32,7 +31,6 @@
   cpu: '{setting:evaluation.known_switches.cpu.all_junctions.1}'
   environments:
   - python
-  threads: 4
 - name: switch_summaries
   step: evaluate
   needs:

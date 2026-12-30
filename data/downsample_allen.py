@@ -31,16 +31,16 @@ Outputs in --out_dir:
     feature_rates.tsv.gz              keep rate of each gene and junction, with the mean reads it was computed from
     type_scales.tsv                   depth scale of each cell type
     sim_qc.tsv, sim_qc_by_type.tsv    depth of EasySci, the full-depth metacells and the downsampled metacells
-    (Inside these files the metacells keep the names of the paper's data: index "unit", names ending in "|u0001",
+    (Inside these files the metacells keep the names of the original data: index "unit", names ending in "|u0001",
     and the columns units / median_cells_per_unit of sim_qc.tsv.)
 
 Hardware: unlike most steps, this one can give different data on other hardware, not only different last digits.
 Many mice tie in the value that places them in donor groups, numpy orders tied values differently on CPUs with and
 without AVX-512 instructions, and the k-means and principal components of step 3 also differ between the two. On
 other hardware some mice fall in other donor groups and some cells in other metacells, so the outputs differ from the
-paper's although they follow the same rule. The paper's data were made with numpy 1.26 on an Intel Xeon E5-2690 v4
-(no AVX-512, config/settings.yaml downsampling.cpu_constraint) and are reproduced exactly there. They are also
-deposited with the paper's data.
+original data although they follow the same rule. The original data were made with numpy 1.26 on an Intel Xeon
+E5-2690 v4 (no AVX-512, config/settings.yaml downsampling.cpu_constraint) and are reproduced exactly there. They are
+also deposited in the Zenodo record.
 
 Usage:
     python data/downsample_allen.py --out_dir <dir> --allen_files <train.h5mu> <test.h5mu> \
@@ -128,9 +128,9 @@ def donor_groups(obs: pd.DataFrame, n_groups: int) -> pd.Series:
 
     Many mice hold the same largest share, and pandas' default (unstable) sort decides their order, which differs
     between CPU types (with and without AVX-512). The k-means and principal components of the metacells also differ
-    slightly between CPU types. The paper's data were made on a CPU without AVX-512, so they are reproduced exactly
+    slightly between CPU types. The original data were made on a CPU without AVX-512, so they are reproduced exactly
     only there (see data/README.md). On other CPUs some cells are grouped differently. The unstable sort is kept on
-    purpose, to reproduce the paper's groups.
+    purpose, to reproduce the original groups.
     """
     counts = pd.crosstab(obs["mouse.id"], obs["cell_type"])
     sex = obs.groupby("mouse.id", observed=True)["sex"].first().reindex(counts.index)
@@ -204,7 +204,7 @@ def make_metacells(obs, gene_counts, junction_reads, cells_per_metacell: float, 
 
     # Metacell metadata with EasySci's column names: each donor group plays one EasySci animal
     name_parts = pd.DataFrame([name.split("|") for name in metacell_names], columns=["group", "broad_cell_type", "u"])
-    # The index is named "unit", as in the paper's data files
+    # The index is named "unit", as in the original data files
     metacell_obs = pd.DataFrame({"unit": metacell_names}).join(name_parts)
     metacell_obs["n_cells"] = np.asarray(cell_to_metacell.sum(1)).ravel().astype(int)
     metacell_obs["n_mice"] = pd.Series(obs["mouse.id"].values).groupby(metacell_codes).nunique().values

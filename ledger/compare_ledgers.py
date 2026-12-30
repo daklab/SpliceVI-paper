@@ -1,11 +1,11 @@
-"""Compares a run's ledger with the paper's ledger (ledger/results_ledger.tsv in the repository), number by number.
+"""Compares a run's ledger with the expected ledger (ledger/results_ledger.tsv in the repository), number by number.
 
 A number matches when its printed text (display) is the same and its value is the same: equal as text, equal as
-numbers within a relative difference of 1e-9, or equal when the run's value is rounded to the precision the paper's
-value is written with. The rounding applies only when the paper's value has at least one decimal place (or, in
-scientific notation, to its significant digits): some values of the paper's ledger were recorded rounded, 0.0777 for
-0.077689 and 4.818e-06 for 4.8175e-06. A paper value written as a whole number must be met exactly. Numbers missing
-from either ledger are listed too.
+numbers within a relative difference of 1e-9, or equal when the run's value is rounded to the precision the expected
+value is written with. The rounding applies only when the expected value has at least one decimal place (or, in
+scientific notation, to its significant digits), so an expected value recorded rounded still matches (for example
+0.0777 for 0.077689, or 4.818e-06 for 4.8175e-06). An expected value written as a whole number must be met exactly.
+Numbers missing from either ledger are listed too.
 
 Usage:
     export PYTHONPATH=$PWD
@@ -53,7 +53,7 @@ def rounded_to_significant(value: float, digits: int) -> float:
 
 
 def same_value(run_value: str, expected: str) -> bool:
-    """Whether a run's value is the paper's: equal as text, as numbers, or rounded to the precision of the paper's
+    """Whether a run's value is the expected one: equal as text, as numbers, or rounded to the precision of the expected
     value when that is written with decimal places or in scientific notation."""
     if run_value == expected:
         return True
@@ -64,13 +64,13 @@ def same_value(run_value: str, expected: str) -> bool:
     if math.isclose(mine, theirs, rel_tol=1e-9, abs_tol=1e-12):
         return True
 
-    # A paper value in scientific notation: the run's value rounded to its significant digits
+    # An expected value in scientific notation: the run's value rounded to its significant digits
     if decimal_places(expected) is None:
         digits = significant_digits(expected)
         return math.isclose(rounded_to_significant(mine, digits), rounded_to_significant(theirs, digits),
                             rel_tol=1e-12)
 
-    # A paper value with decimal places: the run's value rounded to them (a whole number must match exactly)
+    # An expected value with decimal places: the run's value rounded to them (a whole number must match exactly)
     places = decimal_places(expected)
     if places == 0:
         return False
@@ -111,7 +111,7 @@ def parse_arguments():
     """Command-line options."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--run_ledger", required=True, help="the run's results_ledger.tsv (from build_ledger.py)")
-    parser.add_argument("--expected", default=PAPER_LEDGER, help="default: the paper's ledger in the repository")
+    parser.add_argument("--expected", default=PAPER_LEDGER, help="default: the ledger in the repository")
     parser.add_argument("--only_built", action="store_true",
                         help="compare only the numbers in the run's ledger (for a run of some rule modules)")
     parser.add_argument("--out", help="also write the differences to this file")

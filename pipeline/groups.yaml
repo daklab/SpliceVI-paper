@@ -1,7 +1,7 @@
 # Run groups: sets of targets that run_paper.py can run together (--groups). A target is a figure job or a ledger area
 # (ledger:<area>). ledger_areas lists, for each area of the ledger (ledger/rules/), the jobs whose tables its rules read
-# (config/ledger_inputs.yaml), and as model:<key> the models they read (the job that provides each one is used). The
-# large files (MuData, model-ready data, saved models) reach the ledger only through the summary jobs
+# (config/ledger_inputs.yaml). An entry may also be model:<key>, for the job that provides that model, but no area needs
+# one: the large files (MuData, model-ready data, saved models) reach the ledger only through the summary jobs
 # summarize_ledger_inputs_<area> (ledger/summarize_inputs.py). Groups can be combined, and jobs that several targets
 # need run once.
 

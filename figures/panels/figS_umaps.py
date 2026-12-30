@@ -4,8 +4,9 @@ test itself is Figure 1d).
 One page-sized file per atlas (figure S_umaps_tms, panel S_umaps_tms_a. Figure S_umaps_allen, panel S_umaps_allen_b.
 One caption). Rows = models (umap_presence_content.models), columns = the real TEST embedding and the embedding with the
 ratios redrawn (content-only null), each UMAP fitted separately with identical settings (nothing projected). Cells
-coloured by the 8 largest cell types of the atlas (fixed rule, umap_presence_content), other cells underneath in light
-gray. Corner text = the panel's cell-type kNN accuracy from the readout of Figure 1d. Rows in the order of Figure 1d.
+colored by the 8 largest cell types of the atlas (fixed rule, umap_presence_content), other cells underneath in light
+gray. Corner text = the panel's cell-type kNN accuracy from the readout of Figure 1d. Rows in Figure 1d's order,
+raw-PSI variant after SpliceVI.
 scVI sees no splicing input, so its embedding is unchanged by the null: one smaller panel (real data) at the bottom.
 tuVI and TRVI on the cell types they were trained on.
 
@@ -64,13 +65,13 @@ def _knn(cfg, ds, key, inp):
 
 
 def _type_colors(cfg, ds):
-    """The colour of each of the atlas's 8 largest cell types."""
+    """The color of each of the atlas's 8 largest cell types."""
     uc = cfg["umap_presence_content"]
     return {t["label"]: uc["cell_type_colors"][t["rank"] - 1] for t in _meta(cfg)["cell_types"][ds]}
 
 
 def _umap(cfg, ax, P, tc, other, ps):
-    """One UMAP: other cells underneath, then each coloured type, in a light frame."""
+    """One UMAP: other cells underneath, then each colored type, in a light frame."""
     rest = P[~P.label.isin(tc)]
     ax.scatter(rest.umap1, rest.umap2, s=ps, c=other, linewidths=0, rasterized=True)
     for lab_, col in tc.items():
@@ -179,7 +180,7 @@ def _legends(cfg, fig, L, sets, n, other, two):
                                    n * L.side), (0, 0, 0, 0))
         leg.set_axis_off()
 
-        # One marker per colour, then the other cells
+        # One marker per color, then the other cells
         h = [Line2D([], [], marker="o", linestyle="none", color=c, markersize=4, label=lab)
              for lab, c in S["tc"].items()]
         if S["other"]:
@@ -222,13 +223,13 @@ def _page(cfg, fig, ds, broad=False):
 
 
 def panel_a(cfg, fig):
-    """TMS: UMAPs of each model's real and ratios-redrawn embeddings (separate fits), cells coloured by the 8 largest
+    """TMS: UMAPs of each model's real and ratios-redrawn embeddings (separate fits), cells colored by the 8 largest
     cell types, corner = cell-type kNN accuracy (Figure 1d). Input: inputs.figS_umaps.coords, meta, inputs.fig1.knn."""
     _page(cfg, fig, "TMS")
 
 
 def panel_b(cfg, fig):
-    """AB: as S_umaps_tms_a, plus (to the right) the added view, not pre-registered: the same UMAP coordinates coloured
+    """AB: as S_umaps_tms_a, plus (to the right) the added view, not pre-registered: the same UMAP coordinates colored
     by broad class (umap_presence_content.allen_broad_class). The kNN numbers are the fine-type accuracies of the
     readout."""
     _page(cfg, fig, "Allen", broad="allen_broad_class" in cfg["umap_presence_content"])

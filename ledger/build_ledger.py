@@ -1,12 +1,12 @@
-"""Builds the ledger of a run: every number the paper cites, computed from the run's output tables by the rule modules
-of ledger/rules/, and numbers.tex, the LaTeX commands the paper's text uses.
+"""Builds the ledger of a run: every number the text cites, computed from the run's output tables by the rule modules
+of ledger/rules/, and numbers.tex, the LaTeX commands the text uses.
 
 Outputs, in --out_dir (default <run>/ledger):
     results_ledger.tsv   one row per number: macro, value, display, unit, description, sources, area
     numbers.tex          one \\newcommand per number, holding the text printed in the paper
 
 The tables each rule reads are named in config/ledger_inputs.yaml, relative to the run folder. An overlay
-(--config_overlay) can point them at other files, for example the files the paper was made from.
+(--config_overlay) can point them at other files, for example the files of the original runs.
 
 Usage:
     export PYTHONPATH=$PWD

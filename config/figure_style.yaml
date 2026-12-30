@@ -1,15 +1,14 @@
-# How the paper's figures look: page sizes, fonts, colours, how each method and dataset is drawn, and the printed size
+# How the figures look: page sizes, fonts, colors, how each method and dataset is drawn, and the printed size
 # of every panel. Read by the figure code only (figures/), through common.config.load_config().
 #
-# Colour rule: every colour in this file is a `palette` token (or, in the cell-type maps, a fixed hex colour that is
-# not a method colour), so a colour changes in one place. Panel code reads colours with style.color(config, key) and
-# full method styles with style.method_style(config, key), never as literal colours.
+# Color rule: every color in this file is a `palette` token (or, in the cell-type maps, a fixed hex color that is
+# not a method color), so a color changes in one place. Panel code reads colors with style.color(config, key) and
+# full method styles with style.method_style(config, key), never as literal colors.
 
 style:
-  # The theme of the LeafletFA paper's figures, so that SpliceVI and LeafletFA figures look the same: palette, fonts,
-  # sizes, line weights, no gridlines, no top and right axes.
+  # The theme of the figures of the LeafletFA paper, so that SpliceVI and LeafletFA figures look the same: palette,
+  # fonts, sizes, line weights, no gridlines, no top and right axes.
   width_mm: {single: 86, double: 178}      # column widths; panels are sized to fit these
-  max_height_mm: 225                        # usable page height
   dpi: {color: 350, line: 1200, review: 150}
   font:
     family: [Arial, Helvetica, Liberation Sans, DejaVu Sans]   # first available wins; missing glyphs (Δ, κ, ψ, ≥) fall back down the list
@@ -28,25 +27,25 @@ style:
     marker_pt: 3.5
   panel_label: {case: lower, bold: true}   # "a", "b", ...
 
-# Palette on a CIELAB lightness ladder, readable under colour blindness and in greyscale. At most five series colours
+# Palette on a CIELAB lightness ladder, readable under color blindness and in grayscale. At most five series colors
 # per panel; gray is for context that is not compared, rose only for null / shuffled / negative controls.
-# slate and sage are the two dataset colours (Tabula Muris Senis and Allen Brain), never used for a method.
+# slate and sage are the two dataset colors (Tabula Muris Senis and Allen Brain), never used for a method.
 # yellow is SpliceVI's splicing latent only (close to the logo yellow, a little deeper so thin lines show on white);
 # dark_gray is the standard reference method (LeafCutter).
 palette: {slate: "#5E5A7A", sage: "#A8B39A", teal: "#006865", indigo: "#657BB5", ochre: "#B79B51", rose: "#ECB0CA",
           olive: "#3A4621", gray: "#6E7478", ink: "#222222", dark_gray: "#262A2E", light_gray: "#B8BEC3", yellow: "#F2BE2E"}
 
 # methods: everything that produces significance results, predictions or scores and can appear in a legend (SpliceVI and its variants,
-# other tools, and controls). Every method has all five fields. Teal is SpliceVI everywhere; the paper's model has a
-# solid line and filled marker, variants are dashed or open. Two methods that can share a panel differ in colour, or
+# other tools, and controls). Every method has all five fields. Teal is SpliceVI everywhere; the main model has a
+# solid line and filled marker, variants are dashed or open. Two methods that can share a panel differ in color, or
 # in both marker and line style.
 methods:
-  splicevi:            {label: "SpliceVI",                          color: teal,       marker: o,    linestyle: "-",  filled: true}    # the joint latent of the paper's model
-  # SpliceVI's two modality latents use the model-diagram colours: indigo = gene expression, yellow = splicing.
+  splicevi:            {label: "SpliceVI",                          color: teal,       marker: o,    linestyle: "-",  filled: true}    # the joint latent of the main model
+  # SpliceVI's two modality latents use the model-diagram colors: indigo = gene expression, yellow = splicing.
   splicevi_expression: {label: "SpliceVI (gene expression)",        color: indigo,     marker: o,    linestyle: "-.", filled: false}
   splicevi_splicing:   {label: "SpliceVI (alternative splicing)",   color: yellow,     marker: D,    linestyle: "-.", filled: false}
   splicevi_raw_psi:    {label: "SpliceVI, raw-PSI variant",         color: teal,       marker: "^",  linestyle: "--", filled: false}   # the same model with raw junction ratios as input
-  transfer_finetuned_decoders: {label: "SpliceVI",                  color: teal,       marker: o,    linestyle: "-",  filled: true}    # the paper's EasySci model: AB model with decoders fine-tuned on EasySci
+  transfer_finetuned_decoders: {label: "SpliceVI",                  color: teal,       marker: o,    linestyle: "-",  filled: true}    # the main EasySci model: AB model with decoders fine-tuned on EasySci
   splicevi_variant:    {label: "SpliceVI, second setting",          color: olive,      marker: o,    linestyle: ":",  filled: false}
   frozen_transfer:     {label: "Decoders frozen (AB)",              color: olive,      marker: s,    linestyle: "--", filled: false}
   count_test:          {label: "Per-mouse quasi-binomial likelihood ratio test", color: gray, marker: P, linestyle: "-.", filled: true}   # a baseline, so the context gray
@@ -62,7 +61,8 @@ methods:
   scvi:                {label: "scVI (expression only)",            color: gray,       marker: null, linestyle: "--", filled: false}
   baseline:            {label: "Depth-matched baseline",            color: light_gray, marker: o,    linestyle: "--", filled: false}   # same read depth, no real signal
   null_control:        {label: "Null (shuffled)",                   color: rose,       marker: x,    linestyle: ":",  filled: true}
-  # Figure 2 comparators (predictions that are not trained models): grays, scVI-based ones in scVI's gray.
+  # Comparators in Figure 2's supplementary figures (predictions that are not trained models): grays, scVI-based
+  # ones in scVI's gray.
   scvi_decoder:        {label: "SpliceVI decoder on frozen scVI",   color: gray,       marker: o,    linestyle: "--", filled: false}
   ridge_scvi:          {label: "Ridge on scVI latent",              color: gray,       marker: s,    linestyle: "-",  filled: true}
   expr_neighbors:      {label: "Expression neighbors (scVI)",       color: gray,       marker: D,    linestyle: ":",  filled: false}
@@ -81,7 +81,7 @@ data:
   allen_data:     {label: "AB",                 color: sage,  marker: o, linestyle: "--", filled: true}    # differs from tms_data in marker and line
   full_depth:     {label: "Full depth (truth)", color: gray,  marker: o, linestyle: "--", filled: true}
 
-# misc: colours that are not a method or a dataset and have no legend entry.
+# misc: colors that are not a method or a dataset and have no legend entry.
 misc:
   good: teal              # improvement or pass
   bad: ochre              # decline or fail
@@ -94,7 +94,7 @@ band_alpha: {chance: 0.35, region: 0.15}
 # Draw faint per-pair values (or 95 % intervals) behind pooled or median marks, in the panels that show them.
 show_pair_points: true
 
-# logo: the SpliceVI logo above Figure 1a. Colours are style keys, so the logo follows the model colours (teal = joint,
+# logo: the SpliceVI logo above Figure 1a. Colors are style keys, so the logo follows the model colors (teal = joint,
 # indigo = gene expression, yellow = splicing). Geometry is in the logo's own 2000 x 889 unit box (x right, y down).
 logo:
   text: SpliceVI
@@ -112,8 +112,8 @@ logo:
   intron_dash: [22, 46]             # dash and gap, in logo units (round caps add one width to each dash)
   text_box: [180, 283, 1768, 584]   # the text is fitted to this box: left, cap top, right, baseline
 
-# diagram: Figure 1a, the model schematic. Boxes are filled with a light tint of their colour (fill_tint = share of the
-# colour mixed with white); outlines and latent points use the full colour. Box positions and wording are in the
+# diagram: Figure 1a, the model schematic. Boxes are filled with a light tint of their color (fill_tint = share of the
+# color mixed with white); outlines and latent points use the full color. Box positions and wording are in the
 # Figure 1 code, in millimetres at the printed size.
 diagram:
   colors: {splicing: splicevi_splicing, expression: splicevi_expression, joint: splicevi, covariates: gray, line: ink, text: ink, callout: ink}
@@ -129,14 +129,14 @@ diagram:
   latent_dot_pt: 1.5
   latent_clusters: {splicing: 3, expression: 2, joint: 3}   # clusters per latent cloud, so the latents look different
   cluster_spread: 0.15     # within-cluster standard deviation, as a fraction of the cloud's half-width
-  cluster_separation: 1.15 # scales the distance between cluster centres
+  cluster_separation: 1.15 # scales the distance between cluster centers
 
 # presence_cartoon: Figure 1b, the presence-versus-content tests as a cartoon at realistic sparsity. One ATSE with two
 # junctions, two cell types x 3 cells, one cell per type without reads on the ATSE, 1 to 5 reads per detected cell.
 # Block 1 = real reads; block 2 = the same cells and read totals with junction-1 reads redrawn as Binomial(n, population
 # psi); block 3 = every detected cell at the population psi.
 presence_cartoon:
-  junction_colors: [ink, yellow]          # junction 1, junction 2 (not method colours of the other panels, not rose)
+  junction_colors: [ink, yellow]          # junction 1, junction 2 (not method colors of the other panels, not rose)
   junction_labels: ["junction 1", "junction 2"]
   event_label: "Example of an ATSE with two junctions"   # title of the small ATSE drawing
   tests:                                  # name and one-line description of each test, in the panel header
@@ -152,18 +152,18 @@ presence_cartoon:
 # umap_presence_content: the supplementary UMAPs of the presence-versus-content tests. Rules fixed before any UMAP was
 # computed:
 # - cells: the test cells each model is scored on (tuVI: cells of types with at least 100 training cells); each UMAP is
-#   fitted on all of them; the 8 largest cell types per dataset (by test cell count, ties alphabetical) are coloured,
+#   fitted on all of them; the 8 largest cell types per dataset (by test cell count, ties alphabetical) are colored,
 #   other cells are drawn underneath in `other`;
 # - each UMAP is fitted separately (real and resampled never share a fit): umap-learn on the standardized embedding,
 #   n_neighbors 15, min_dist 0.3, euclidean metric, random_state 0;
-# - colours: cell_type_colors in rank order (Paul Tol "muted", rank 8 Tol vibrant orange), the same on every panel.
+# - colors: cell_type_colors in rank order (Paul Tol "muted", rank 8 Tol vibrant orange), the same on every panel.
 umap_presence_content:
   n_types: 8
   cell_type_colors: ["#CC6677", "#332288", "#DDCC77", "#117733", "#88CCEE", "#882255", "#44AA99", "#EE7733"]
   other: light_gray
   point_size: 0.6
-  models: [splicevi, splicevi_raw_psi, tuvi, trvi, leafletfa, scquint, scvi]   # rows in Figure 1d's order; scVI last, as one smaller panel
-  allen_broad_class:          # an added view on the AB page, not part of the rules above: the same UMAPs coloured by broad class
+  models: [splicevi, splicevi_raw_psi, tuvi, trvi, leafletfa, scquint, scvi]   # rows in Figure 1d's order, raw-PSI variant after SpliceVI; scVI last, as one smaller panel
+  allen_broad_class:          # an added view on the AB page, not part of the rules above: the same UMAPs colored by broad class
     title: "AB cells colored by broad class (excitatory, inhibitory, hippocampal, non-neuronal)"
     preregistered_title: "The 8 largest AB cell types"
     classes: {EXCITATORY NEURON: excitatory, INHIBITORY NEURON: inhibitory, HIPPOCAMPAL NEURON: hippocampal}   # every other broad type -> other_class
@@ -171,9 +171,9 @@ umap_presence_content:
     colors: {excitatory: "#CC6677", inhibitory: "#332288", hippocampal: "#44AA99", non-neuronal: "#EE7733"}
   figure1: {dataset: TMS, models: [splicevi, tuvi]}   # Figure 1f: the two models shown in the main figure
 
-# joint_umap: UMAP of the joint model's training data (supplementary figure on the EasySci data; UMAP settings as
-# umap_presence_content). The 11 EasySci cell types of Figure 4, ranked by EasySci training metacells, in the cell-type
-# colours above plus three more Tol colours for ranks 9 to 11; AB cells take the colour of their matching EasySci type.
+# joint_umap: UMAP of the EasySci training metacells in the joint latent space of the transfer model with fine-tuned
+# decoders (S_easysci_data c, d; UMAP settings as umap_presence_content). The 11 EasySci cell types of Figure 4, ranked
+# by EasySci training metacells, in the cell-type colors above plus three more Tol colors for ranks 9 to 11.
 joint_umap:
   point_size: 0.5
   map_mm: 42        # side of the square map in panels c and d
@@ -189,10 +189,8 @@ joint_umap:
     Microglia: "#999933"
     Bergmann_glia: "#0077BB"
     Purkinje_neurons: "#EE3377"
-  other_colors: {"Allen-only types": light_gray, "Other EasySci types": light_gray}
+  other_colors: {"Other EasySci types": light_gray}
   group_colors: ["#77AADD", "#EE8866", "#AA3377", "#228833"]   # in the order of the pair groups: large in AB, small, not in AB, small and not in AB
-
-cmaps: {sequential: mako, diverging: BrBG, psi: mako, sequential_light: cividis}   # mako is registered by importing seaborn; BrBG is centred on 0; PSI maps are fixed to 0-1
 
 labels:   # display names, so legends match across figures
   # AB pair groups; "glia" in the code means every non-neuronal type, including endothelial cells, pericytes and VLMC.
@@ -222,7 +220,7 @@ figures:
     width: double
     formats: [pdf, svg, png]                      # vector and SVG (line art needs no TIFF)
     panels:
-      1logo: {w: 16, h: 7.1, x: 21.5, dy: 3.5}    # the logo box is 2000 x 889 units, so h = w x 0.4445; x and dy centre it over 1a
+      1logo: {w: 16, h: 7.1, x: 21.5, dy: 3.5}    # the logo box is 2000 x 889 units, so h = w x 0.4445; x and dy center it over 1a
       1a: {w: 59, h: 84}                          # a third of the page width; the Figure 1 code lays 1a out in mm of this box
       1b: {w: 117, h: 40.5}                       # the cartoon, top right next to a
       1c: {w: 117, h: 41}                         # synthetic PSI change test, TMS and AB facets, under b
@@ -230,13 +228,14 @@ figures:
       1e: {w: 84, h: 45}
       1f: {w: 100, h: 42.5}                       # SpliceVI and tuVI UMAPs, real against ratios resampled (TMS), cell-type key at the right
       1g: {w: 76, h: 42.5}                        # per-type kNN, SpliceVI joint latent against scVI
-      1key: {w: 178, h: 5}                        # the model key of panels c, d and e (not placed: layout_v2 puts the key right of c)
-    labels: {splicevi: "SpliceVI splicing latent"}   # c-f score SpliceVI's splicing latent; Figure 2's SpliceVI is the joint latent
+      1key: {w: 178, h: 5}                        # the model key of panels c, d and e (not placed: stacked_key puts it right of c)
+    labels: {splicevi: "SpliceVI splicing latent"}   # c-f: splicing latent; g and Figure 2: joint latent
     layout: [[1a, [1b, 1c]], [1d, 1e], [1f, 1g]]   # [1b, 1c] = b stacked over c; the logo (1logo) is its own file
     e_tuvi: input                                 # e: tuVI and TRVI at their AUROC on the ATSEs inside their input (open markers)
     c_tuvi: input                                 # c: tuVI and TRVI on the ATSEs inside their input (open markers, dashed, 95 % interval)
     d_scvi_same_cells: false                      # d: no "scVI, same cells" marks on the tuVI and TRVI rows
-    layout_v2: true                               # model key right of c, g's key beside its scatter
+    f_mark_colors: {check: "#009E73", cross: "#D55E00"}   # f: the check and cross marks, Okabe-Ito bluish green and vermillion (colorblind-safe pair)
+    stacked_key: true                               # model key right of c, g's key beside its scatter
     c_splicevi_input: true                        # c: SpliceVI's splicing latent also on the ATSEs inside tuVI's input (open, dashed)
     replicates: {single_fit_interval: none}       # c, d, e: mean and range over replicates; single fits without a bar ("ci95" draws
                                                   # the single fit's 95 % animal-bootstrap interval instead)
@@ -270,7 +269,7 @@ figures:
     title: "Detection share of each splicing representation"
     width: double
     panels:
-      S_detection_share_plot: {w: 178, h: 58}     # one axis: rows = models, TMS and AB in the dataset colours (no panel letter)
+      S_detection_share_plot: {w: 178, h: 58}     # one axis: rows = models, TMS and AB in the dataset colors (no panel letter)
     layout: [[S_detection_share_plot]]
   # The UMAPs of the presence-versus-content tests: one supplementary figure (panels a and b), one page-sized file per
   # dataset so each prints at 100 %, both drawn by figures/panels/figS_umaps.py.
@@ -312,7 +311,7 @@ figures:
       S_slain1_d: {w: 178, h: 54}                 # SpliceVI's imputed Slain1 expression in the EasySci cell types
     layout: [[S_slain1_a, S_slain1_b], [S_slain1_c], [S_slain1_d]]
   "S_latent_overlap":
-    title: "Splicing and expression latents share neighbors beyond sequencing depth"
+    title: "SpliceVI's splicing and expression latent spaces group cells differently within cell types"
     width: double
     panels:
       S_latent_overlap_a: {w: 72, h: 70}          # per-type 15-nearest-neighbor overlap, raw and depth-regressed, AB and TMS
@@ -329,7 +328,7 @@ figures:
     title: "SpliceVI imputes cell-group PSI of masked junctions genome-wide"
     width: single
     panels:
-      S_impute_all_a: {w: 54, h: 55}              # per-junction r across cell groups, SpliceVI against the pseudobulk, Figure 2a exons on top
+      S_impute_all_a: {w: 54, h: 55}              # per-junction r across cell groups, SpliceVI against the pseudobulk, positive-control exons on top
       S_impute_all_b: {w: 30, h: 55}              # median r by SD bin of the observed PSI
     layout: [[S_impute_all_a, S_impute_all_b]]
   "S_loco_detail":
@@ -342,7 +341,7 @@ figures:
     title: "Within-type prediction"
     width: double
     panels:
-      S_within_type_a: {w: 100, h: 52, x: 39, letter: ""}   # within-type r, partial on QC covariates, TMS and AB; the only panel, centred
+      S_within_type_a: {w: 100, h: 52, x: 39, letter: ""}   # within-type r, partial on QC covariates, TMS and AB; the only panel, centered
       S_within_type_b: {w: 76, h: 52}             # not drawn (not in the layout)
     layout: [[S_within_type_a]]
   "4":
@@ -355,14 +354,13 @@ figures:
       4d: {w: 56, h: 52}                          # posterior sample, three size groups, pairs as lines from the baseline
       4e: {w: 56, h: 52}                          # against the per-mouse quasi-binomial likelihood ratio test, per pair
       4f: {w: 62, h: 67}                          # Prkg1 example; ATSE drawing above, legends below
-    models: [transfer_finetuned_decoders]         # panel b: the paper's model only (the comparison is S_easysci_validation c)
-    count_test_view: support3                     # panel d: support3 (read-supported, both methods) or all
-    count_test_setting: dm_posterior_sample       # panel d: the DS setting both methods' k come from
-    count_test_axis_min: 0.6                      # panel d and S_easysci_validation d: lower limit of both axes
+    models: [transfer_finetuned_decoders]         # panel d: the main model only (the comparison is S_easysci_validation c)
+    count_test_view: support3                     # panel e: support3 (read-supported, both methods) or all
+    count_test_setting: dm_posterior_sample       # panel e: the DS setting both methods' k come from
     count_test_labels:                            # panel e: pairs named in the plot (text, x, y in data units)
       Dentate_gyrus_neurons__vs__Bergmann_glia: ["Dentate gyrus–\nBergmann glia", 0.853, 0.94]
       Cerebellum_granule_neurons__vs__Microglia: ["Cerebellar granule–\nmicroglia", 0.93, 0.905]
-    count_test_size_colors: {"both large": "#4477AA", "one small": "#CCBB44", "both small": "#EE6677"}   # panel d dots by pair size (Tol bright)
+    count_test_size_colors: {"both large": "#4477AA", "one small": "#CCBB44", "both small": "#EE6677"}   # panel e and S_easysci_validation d-f: dots by pair size (Tol bright)
     c_check: confirmed                            # panel c corner text: share validated by the unseen nuclei (or sign)
     untestable_metric: confirmed                  # panel d axis: share with unseen dPSI >= 0.1 in SpliceVI's direction (or sign)
     count_test_metric: confirmed                  # panel e axes: share validated at 0.1 (or sign agreement)
@@ -378,7 +376,7 @@ figures:
     panels:
       S_easysci_data_a: {w: 51, h: 56, file: figures/schematics/figS_easysci_data_a.pdf, inset: 3}   # schematic: how the unseen nuclei are made
       S_easysci_data_b: {w: 61, h: 56}            # nuclei per cell type
-      S_easysci_data_c: {w: 62, h: 56}            # joint training data UMAP, by dataset
+      S_easysci_data_c: {w: 62, h: 56}            # joint latent UMAP of the EasySci metacells, by rare and in AB
       S_easysci_data_d: {w: 112, h: 60}           # the same UMAP by cell type, key at the right
       S_easysci_data_e: {w: 62, h: 60}            # SpliceVI against LeafCutter where LeafCutter can test
       S_easysci_data_f: {w: 62, h: 56}            # LeafCutter against the raw unseen reads
@@ -392,16 +390,16 @@ figures:
     title: "EasySci DS junctions: read support, DS setting, more examples, models and the pseudobulk test"
     width: double
     panels:
-      S_easysci_validation_a: {w: 56, h: 46}      # sign agreement by read support
+      S_easysci_validation_a: {w: 56, h: 46}      # share validated by the unseen nuclei, by read support
       S_easysci_validation_b: {w: 56, h: 46}      # posterior mean against posterior sample per pair
       S_easysci_validation_c: {w: 178, h: 46}     # joint, transfer and EasySci-only models by cell-type group
-      S_easysci_validation_d: {w: 56, h: 46}      # Figure 4d for all DS junctions
-      S_easysci_validation_e: {w: 56, h: 46}      # Figure 4d, read-supported DS junctions, DS posterior mean
-      S_easysci_validation_f: {w: 56, h: 46}      # Figure 4d, all DS junctions, DS posterior mean
+      S_easysci_validation_d: {w: 56, h: 46}      # Figure 4e for all DS junctions, DS posterior sample
+      S_easysci_validation_e: {w: 56, h: 46}      # Figure 4e, read-supported DS junctions, DS posterior mean
+      S_easysci_validation_f: {w: 56, h: 46}      # Figure 4e, all DS junctions, DS posterior mean
       S_easysci_validation_g: {w: 178, h: 55}     # more examples, with their ATSE drawings
       S_easysci_validation_h: {w: 62, h: 52}      # transfer with frozen decoders against fine-tuned decoders by cell-type group
     layout: [[S_easysci_validation_a, S_easysci_validation_b, S_easysci_validation_h], [S_easysci_validation_c],
-             [S_easysci_validation_d, S_easysci_validation_e, S_easysci_validation_f], [S_easysci_validation_g]]   # in the order Figure 4 cites them
+             [S_easysci_validation_d, S_easysci_validation_e, S_easysci_validation_f], [S_easysci_validation_g]]
   "S_dsde_settings":
     unseen_check: confirmed                       # f: share validated by the unseen nuclei (or sign)
     title: "What each DE / DS setting trades off"
@@ -413,10 +411,10 @@ figures:
       S_dsde_settings_d: {w: 88, h: 52}
       S_dsde_settings_e: {w: 104, h: 52}
       S_dsde_settings_f: {w: 72, h: 52}
-    models: [transfer_finetuned_decoders]         # rows e-f: the paper's model only (the comparison is S_easysci_validation c)
+    models: [transfer_finetuned_decoders]         # e, f: the main model (models compared: S_easysci_validation c)
     layout: [[S_dsde_settings_a, S_dsde_settings_b], [S_dsde_settings_c, S_dsde_settings_d], [S_dsde_settings_e, S_dsde_settings_f]]
   "3":
-    title: "SpliceVI at atlas depth; transfer from a deep reference"
+    title: "SpliceVI recovers full-depth splicing differences in downsampled AB cells"
     width: double
     e_count_test: true                            # 3e: the quasi-binomial pseudobulk test curve
     e_operating_point: true                       # 3e: SpliceVI's read-supported DS junctions at expected FDR 0.05

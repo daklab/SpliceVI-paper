@@ -2,8 +2,8 @@
 # ledger/rules/, and the group summaries: the small tables ledger/summarize_inputs.py takes from the large files of the
 # other groups (model-ready data, MuData, the EasySci build, the genome annotation, the saved models), which the rules
 # read instead of those files. A relative path is inside the run's output folder (<output_root>/<run id>/, see
-# paths.yaml); an absolute path (from an overlay that points at the files the paper was made from) is used as it is. A
-# comment names the producing script on this branch.
+# paths.yaml); an absolute path (from an overlay that points at the files of the original runs) is used as it is. A
+# comment names the producing script.
 #
 # Placeholders such as {ds} (TMS | AB) are filled in by the rule that reads the table.
 
@@ -13,10 +13,10 @@ sources:
     tms_split: data/tms/{split}_TMS_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
     allen_split: data/allen/{split}_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
     # Inputs: the model-ready splicing data, and outputs of the preprocessing that made it
-    model_ready_splicing: "{paths[data][model_ready]}/splice_adata_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5ad"
-    cells_after_qc: "{paths[data][model_ready]}/splice_adata_aligned_2026-05-27.h5ad"         # before the filters
-    singleton_junctions: "{paths[data][model_ready]}/singleton_junctions.tsv"                # dropped singleton junctions
-    pooled_junction_matrix: "{paths[data][atse_catalog]}/junction_processing_20260511/anndatas/merged_anndata.h5ad"
+    model_ready_splicing: "{paths[data][model_ready_splicing]}"
+    cells_after_qc: "{paths[data][splicing_before_filters]}"         # before the filters
+    singleton_junctions: "{paths[data][singleton_junctions]}"                # dropped singleton junctions
+    pooled_junction_matrix: "{paths[data][pooled_junction_matrix]}"
     # train/train_splicevi_group.py (groups tms and allen, replicate 1) and train/train_transfer.py --model
     # finetuned_decoders (the model also holds its fine-tuning record, which easysci_transfer reads)
     tms_model: train/tms/rep1/model.pt
@@ -24,10 +24,10 @@ sources:
     transfer_model: train/transfer_finetuned_decoders/model.pt
     # Inputs: the EasySci build (junction table with the liftover and alignment checks, nucleus -> metacell, the
     # training-nuclei metacells) and GENCODE vM19
-    easysci_junction_counts: "{paths[data][easysci]}/splicing/nucleus_x_allen_junction.h5ad"
-    easysci_membership: "{paths[data][easysci]}/metacells/membership_1000_2026-10-24.tsv.gz"
-    easysci_training_splicing: "{paths[data][easysci]}/model_ready/easysci_v2_splice_model_ready_in80_1000_2026-10-24.h5ad"
-    genome_annotation: "{paths[data][genome_annotation]}/genes/genes.gtf"
+    easysci_junction_counts: "{paths[data][easysci_nucleus_junction_counts]}"
+    easysci_membership: "{paths[data][easysci_metacell_membership]}"
+    easysci_training_splicing: "{paths[data][easysci_model_ready][training_splicing]}"
+    genome_annotation: "{paths[data][genome_gtf]}"
 
   splicing_coverage:           # evaluate/splicing_coverage/
     easysci_summary: evaluate/splicing_coverage/tables/panel_a_easysci_v2_summary.tsv      # observed_atses.py easysci
@@ -103,7 +103,7 @@ sources:
 
   easysci:                     # evaluate/easysci/ and data/, {run} = a validation run (evaluation.easysci_validation.runs)
     # validate_ds_junctions.py. The *_replicated names are the same tables, whose confirmed columns (replicated at
-    # 0.1) the paper read from a rerun of the validation that added them
+    # 0.1) the original runs read from a rerun of the validation that added them
     validation: evaluate/easysci/validation/ds/{run}/ds_validation.tsv
     validation_by_obs: evaluate/easysci/validation/ds/{run}/ds_validation_by_obs.tsv
     validation_replicated: evaluate/easysci/validation/ds/{run}/ds_validation.tsv
@@ -143,7 +143,7 @@ sources:
     slain1_trace: evaluate/easysci/slain1/slain1_trace4.tsv                                  # trace
     slain1_imputed_summary: evaluate/easysci/slain1/slain1_imputed_summary.tsv               # slain1_imputed.py summary
     slain1_allen_groups: evaluate/easysci/slain1/slain1_allen_groups_v2.tsv                  # allen_groups
-    # The paper read two groups from the first version of this table, which holds the same values for them
+    # The original runs read two groups from the first version of this table, which holds the same values for them
     slain1_allen_groups_first: evaluate/easysci/slain1/slain1_allen_groups_v2.tsv            # allen_groups
     slain1_junction_psi: evaluate/easysci/slain1/slain1_junction_psi.tsv                     # specificity
     slain1_allen_counterparts: evaluate/easysci/slain1/allen_counterparts.tsv                # example_gene_candidates.py atlas

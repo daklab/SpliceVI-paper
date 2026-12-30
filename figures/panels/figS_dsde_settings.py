@@ -3,11 +3,10 @@
 For expression (DE) and splicing (DS) alike, the posterior mean or expected value gives more DE genes or DS junctions,
 and the posterior sample gives fewer but more precise ones. For DE, the ZINB expected expression also undoes the
 fold-change shrinkage of the decoder output. Rows: DE on the downsampled AB data (truth = full depth), DS on the
-downsampled AB data, and both on EasySci checked against the unseen nuclei. The paper's settings are DE zinb_expected
+downsampled AB data, and both on EasySci checked against the unseen nuclei. The main settings are DE zinb_expected
 and DS dm_posterior_sample.
-
 Inputs: inputs.thinning (scores, de_fold_changes, ds_precision_curves, ds_by_read_support, ds_real_calls,
-leafcutter_curve) and inputs.easysci_v2 in config/figure_inputs.yaml. The setting names on the axes come from
+leafcutter_curve) and inputs.easysci in config/figure_inputs.yaml. The setting names on the axes come from
 labels.de_settings and labels.ds_settings in config/figure_style.yaml.
 """
 import os
@@ -25,13 +24,13 @@ BINS = ["0", "1-2", "3-9", "10-49", "50+"]
 THRESHOLD = "FDR 0.05"
 
 # Each DE setting's names in the tables: downsampled scoring method, fold-change method (the EasySci run folders are
-# inputs.easysci_v2.de_runs)
+# inputs.easysci.de_runs)
 DE_RUNS = {"decoder": ("SpliceVI thinned_default", "SpliceVI decoder"),
            "zinb_expected": ("SpliceVI thinned_zinbexpected", "SpliceVI zinb_expected"),
            "zinb_posterior_mean": ("SpliceVI thinned_zinbmean_dmsample", "SpliceVI zinb_posterior_mean"),
            "zinb_posterior_sample": ("SpliceVI thinned_zinbsample", "SpliceVI zinb_posterior_sample")}
 
-# Each DS setting's run label in the downsampled AB tables (the EasySci run folders are inputs.easysci_v2.ds_runs)
+# Each DS setting's run label in the downsampled AB tables (the EasySci run folders are inputs.easysci.ds_runs)
 DS_RUNS = {"dm_posterior_mean": "baseline_mean",
            "dm_posterior_sample": "baseline_sample"}
 MIN_IN_VALIDATION = 10   # EasySci DS: pairs with fewer DS junctions entering validation are too noisy to show
@@ -48,8 +47,8 @@ def _thin(cfg, key):
 
 
 def _es(cfg, key, model, run):
-    """An EasySci validation table (inputs.easysci_v2) of one model and DE / DS run."""
-    e = cfg["inputs"]["easysci_v2"]
+    """An EasySci validation table (inputs.easysci) of one model and DE / DS run."""
+    e = cfg["inputs"]["easysci"]
     return os.path.join(e["dir"], e[key].format(model=e["models"][model], run=run))
 
 
@@ -203,7 +202,7 @@ def _percent(value):
 def panel_e(cfg, fig):
     """DE on EasySci, checked on the unseen nuclei: share of each setting's DE genes that DESeq2 also finds on the
     unseen-nuclei pseudobulk (left), and share of those DESeq2 genes that SpliceVI finds (right), per pair and median,
-    for the models in figures.S_dsde_settings.models (FDR 0.05). Input: inputs.easysci_v2.de_heldout."""
+    for the models in figures.S_dsde_settings.models (FDR 0.05). Input: inputs.easysci.de_heldout."""
     keys = list(cfg["labels"]["de_settings"])
     models = _models(cfg)
     axes = two_axes(cfg, fig, FIG, "S_dsde_settings_e")
@@ -212,7 +211,7 @@ def panel_e(cfg, fig):
         rng = np.random.default_rng(0)
         for i, k in enumerate(keys):
             for j, model in enumerate(models):
-                d = pd.read_csv(_es(cfg, "de_heldout", model, cfg["inputs"]["easysci_v2"]["de_runs"][k]), sep="\t")
+                d = pd.read_csv(_es(cfg, "de_heldout", model, cfg["inputs"]["easysci"]["de_runs"][k]), sep="\t")
                 d = d[d.threshold == THRESHOLD]
                 strip(cfg, ax, i + (j - 0.5) * 0.36, d[metric], model, rng, width=0.3,
                       label=method_style(cfg, model)["label"] if i == 0 else None)
@@ -227,7 +226,7 @@ def panel_f(cfg, fig):
     0.1 (figures.S_dsde_settings.unseen_check = confirmed) or the sign agreement with the unseen nuclei's raw reads, per
     pair with >= 10 DS junctions entering validation (dots) and median (bar), for the models in
     figures.S_dsde_settings.models, posterior mean against posterior sample. Gray = depth-matched junctions SpliceVI did
-    not find. The numbers give the median number entering validation per pair. Input: inputs.easysci_v2.ds_heldout."""
+    not find. The numbers give the median number entering validation per pair. Input: inputs.easysci.ds_heldout."""
     keys = list(DS_RUNS)
     check = cfg["figures"][FIG].get("unseen_check", "sign")   # confirmed or sign
     models = _models(cfg)
@@ -263,7 +262,7 @@ def _ds_validation(cfg, model, setting, check):
     if check == "confirmed":
         from figures.panels.fig4 import _heldout
         return _heldout(cfg, "ds_heldout", model, setting, check="confirmed")
-    d = pd.read_csv(_es(cfg, "ds_heldout", model, cfg["inputs"]["easysci_v2"]["ds_runs"][setting]), sep="\t")
+    d = pd.read_csv(_es(cfg, "ds_heldout", model, cfg["inputs"]["easysci"]["ds_runs"][setting]), sep="\t")
     return d[d.threshold == THRESHOLD]
 
 

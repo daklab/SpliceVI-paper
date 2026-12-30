@@ -1,5 +1,5 @@
 """Shared helper functions for the figures that compare the two atlases (Figure 1, Figure 2 and the UMAP supplementary
-figures): the atlas names, the TMS and AB facets, cached table reading, colour tints and the Figure 1 input paths."""
+figures): the atlas names, the TMS and AB facets, cached table reading, color tints and the Figure 1 input paths."""
 import functools
 import os
 
@@ -20,7 +20,7 @@ def read_table(path):
 
 
 def tint(hex_color, f):
-    """The colour mixed with white: f = 1 gives the colour, f = 0 white."""
+    """The color mixed with white: f = 1 gives the color, f = 0 white."""
     return tuple(f * c + (1 - f) for c in to_rgb(hex_color))
 
 

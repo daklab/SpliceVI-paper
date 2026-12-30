@@ -98,7 +98,7 @@
   command: python evaluate/psi_prior/summarize.py between_type_differences --setting TMS --out_dir {run}/evaluate/psi_prior
   cpus: 4
   memory_gb: 3
-  time: '3:00:00'
+  time: '8:00:00'               # 1 h 20 min on v4, over 3 h on v3 nodes
   environments:
   - python
 - name: null_splits_AB_kappa0__{type_index}
@@ -199,7 +199,7 @@
   command: python evaluate/psi_prior/summarize.py between_type_differences --setting AB --out_dir {run}/evaluate/psi_prior
   cpus: 4
   memory_gb: 2
-  time: '3:00:00'
+  time: '8:00:00'               # 1 h 20 min on v4, over 3 h on v3 nodes
   environments:
   - python
 - name: null_splits_ABthin_kappa0__{type_index}
@@ -300,7 +300,7 @@
   command: python evaluate/psi_prior/summarize.py between_type_differences --setting ABthin --out_dir {run}/evaluate/psi_prior
   cpus: 4
   memory_gb: 2
-  time: '3:00:00'
+  time: '8:00:00'               # 1 h 20 min on v4, over 3 h on v3 nodes
   environments:
   - python
 - name: summarize_null_and_figure_tables

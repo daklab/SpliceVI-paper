@@ -7,7 +7,7 @@ Rules, as in the scoring of each data set:
     LeafCutter   cluster p.adjust < fdr (clusters tested successfully) and |intron dPSI| >= delta_psi
     SpliceVI     significant at posterior expected FDR fdr (common/significance.py) over all junctions (or genes) of a
                  pair. Read support >= 3 = min(n_obs_group1, n_obs_group2) >= 3, applied after. DS from the DM
-                 posterior sample runs, DE from the ZINB expected runs (the paper's settings)
+                 posterior sample runs, DE from the ZINB expected runs (the original settings)
     count test   its top-k DS tables (evaluate/easysci/count_test.py topk, k = SpliceVI's read-supported DS
                  junctions per pair), with the same rule
 Data sets: the downsampled AB run (45 pairs, with DESeq2 and LeafCutter at full and downsampled depth and SpliceVI on
@@ -18,7 +18,7 @@ LeafCutter when its cluster was not tested successfully in that pair.
     counts       -> call_counts_long.tsv.gz (every DE gene and DS junction per pair), call_counts.tsv (per data set,
                     depth and method: pairs, totals, median per pair, unique genes and ATSEs, untestable ATSEs) and
                     sources.tsv (an md5 per group of input files)
-    extensions   -> call_overlaps.tsv (gene and ATSE overlaps between the sets, DS gene ids named with the genome
+    extensions   -> significant_overlaps.tsv (gene and ATSE overlaps between the sets, DS gene ids named with the genome
                     annotation), call_counts_ext.tsv (SpliceVI on the full-depth AB data, and DE with |log2 fold
                     change| >= 1), sources_ext.tsv
 
@@ -273,7 +273,7 @@ def overlaps(long: pd.DataFrame, names: dict) -> pd.DataFrame:
     def overlap(item, first, second, first_label, second_label, kind="genes"):
         """One overlap row."""
         rows.append(dict(item=item,
-                         unit=kind,
+                         counted=kind,
                          a=first_label,
                          b=second_label,
                          n_a=len(first),
@@ -415,8 +415,7 @@ def parse_arguments():
     parser.add_argument("--count_test_dir", help="counts: the count test's folder, holding count_test_run")
     parser.add_argument("--easysci_mdata", help="counts: the EasySci training metacells (junction table)")
     parser.add_argument("--full_depth_mdata", help="extensions: the full-depth AB metacells (junction table)")
-    parser.add_argument("--gtf", default=os.path.join(load_config()["paths"]["data"]["genome_annotation"], "genes",
-                                                      "genes.gtf"), help="extensions: the genome annotation")
+    parser.add_argument("--gtf", default=load_config()["paths"]["data"]["genome_gtf"], help="extensions: the genome annotation")
     parser.add_argument("--out_dir", required=True)
     arguments = parser.parse_args()
 
@@ -449,7 +448,7 @@ def main():
     # extensions: overlaps and the extra counts, from the long table counts wrote
     long = pd.read_csv(f"{out}/call_counts_long.tsv.gz", sep="\t").dropna(subset=["feature"])
     names = gene_names(arguments.gtf)
-    overlaps(long, names).to_csv(f"{out}/call_overlaps.tsv", sep="\t", index=False)
+    overlaps(long, names).to_csv(f"{out}/significant_overlaps.tsv", sep="\t", index=False)
     counts, used = extended_counts(arguments, names, SETTINGS)
     counts.to_csv(f"{out}/call_counts_ext.tsv", sep="\t", index=False)
     write_sources(f"{out}/sources_ext.tsv", used)

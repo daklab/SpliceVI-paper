@@ -2,12 +2,12 @@
 """Fit one of the two transfer models: the first AB SpliceVI replicate adapted to the EasySci training-nuclei
 metacells, with either its decoders or its encoders fine-tuned (config/settings.yaml, `training.transfer_*`).
 
-finetuned_decoders (the paper's EasySci model): SPLICEVI.finetune_decoders, which trains both decoders and one
+finetuned_decoders (the main EasySci model): SPLICEVI.finetune_decoders, which trains both decoders and one
 technology input on the EasySci metacells together with a fixed set of AB training cells (the replay subset), and keeps
-the encoders. The metacells are read from the EasySci model-ready AnnData (paths.data.easysci) and put in the AB model's
-gene and junction space: expression counts are the raw counts, the size factor their sum, and PSI the junction reads
-over the ATSE reads. torch is seeded before anything is loaded, and the base model is loaded twice (once per data set),
-which fixes the random numbers the fine-tuning draws.
+the encoders. The metacells are read from the EasySci model-ready AnnData (paths.data.easysci_model_ready) and put in
+the AB model's gene and junction space: expression counts are the raw counts, the size factor their sum, and PSI the
+junction reads over the ATSE reads. torch is seeded before anything is loaded, and the base model is loaded twice (once
+per data set), which fixes the random numbers the fine-tuning draws.
 Outputs in <run>/train/transfer_finetuned_decoders/: model.pt (with the fine-tuning history and settings), checkpoint/
 (the best state, saved at every improvement), train.log (SpliceVI's fine-tuning messages) and run_info.json.
 
@@ -32,8 +32,8 @@ import numpy as np
 from common.config import load_config, setting
 from common.messages import log
 from common.splicevi_models import load_splicevi, read_model_mudata
-from train.training import (EASYSCI_MODEL_READY_SPLICING, data_file, function_location, model_directory, resolve,
-                            seed_everything, signature_defaults, write_training_record)
+from train.training import (data_file, function_location, model_directory, resolve, seed_everything,
+                            signature_defaults, write_training_record)
 
 TAG = "TRAIN TRANSFER"
 
@@ -48,15 +48,15 @@ DECODERS = ("z_decoder_expression", "z_decoder_splicing")
 # Fine-tuned decoders
 # ----------------------------------------------------------------------------------------------------------------------
 
-def query_metacells(splicing_path: str, reference):
-    """The EasySci metacells of the model-ready AnnData (splicing file, and the expression file next to it) as a
+def query_metacells(splicing_path: str, expression_path: str, reference):
+    """The EasySci metacells of the model-ready AnnData (splicing and expression files) as a
     MuData in the reference's gene and junction space, with every layer the model reads."""
     import anndata as ad
     import mudata as mu
     import pandas as pd
     import scipy.sparse as sp
     splicing = ad.read_h5ad(splicing_path)
-    expression = ad.read_h5ad(splicing_path.replace("splice_model_ready", "ge_model_ready"))
+    expression = ad.read_h5ad(expression_path)
 
     assert (splicing.obs_names == expression.obs_names).all()
     assert splicing.n_vars == reference["splicing"].n_vars and expression.n_vars == reference["rna"].n_vars
@@ -112,8 +112,9 @@ def finetuned_decoders(arguments) -> None:
     base = spec["base_model"]
     base_dir = arguments.base_model or model_directory(arguments.run_id, base["group"], base["replicate"])
     reference_path = arguments.reference or data_file(arguments.run_id, spec["reference_cells"])
-    query_path = arguments.query or os.path.join(load_config()["paths"]["data"]["easysci"],
-                                                 EASYSCI_MODEL_READY_SPLICING)
+    easysci_files = load_config()["paths"]["data"]["easysci_model_ready"]
+    query_path = arguments.query or easysci_files["training_splicing"]
+    query_expression_path = arguments.query_expression or easysci_files["training_expression"]
 
     # Every argument of finetune_decoders: its defaults with the settings put in. torch is seeded here, before the
     # models load, so finetune_decoders must not seed it again
@@ -124,13 +125,13 @@ def finetuned_decoders(arguments) -> None:
     finetune = resolve(signature_defaults(SPLICEVI.finetune_decoders, skip=("query_mdata", "reference_mdata")),
                        overrides, "SPLICEVI.finetune_decoders")
     write_training_record(out_dir, vars(arguments), base_model=base_dir, reference_cells=reference_path,
-                          query=query_path, finetune_settings=finetune, splicevi_source=function_location(SPLICEVI))
+                          query=query_path, query_expression=query_expression_path, finetune_settings=finetune, splicevi_source=function_location(SPLICEVI))
 
     # Seed, read the data, and load the base model on each data set (the second load only registers the replay cells,
     # in the order that fixes the random numbers)
     torch.manual_seed(spec["seed"])
     reference = read_model_mudata(reference_path)
-    query = query_metacells(query_path, reference)
+    query = query_metacells(query_path, query_expression_path, reference)
     setup, load = setting("evaluation.splicevi_setup"), spec["load"]
     model = load_splicevi(base_dir, query, setup, load)
     load_splicevi(base_dir, reference, setup, load)
@@ -270,6 +271,8 @@ def parse_arguments():
     parser.add_argument("--query", default=None,
                         help="EasySci input instead of the default (finetuned_decoders: the splicing model-ready "
                              "AnnData, finetuned_encoders: the training-nuclei MuData)")
+    parser.add_argument("--query_expression", default=None,
+                        help="finetuned_decoders: the expression model-ready AnnData instead of the default")
     parser.add_argument("--reference", default=None, help="AB replay MuData instead of the run's (finetuned_decoders)")
     parser.add_argument("--max_epochs", type=int, default=None,
                         help="train for this many epochs instead of the settings' number (for checks)")

@@ -14,7 +14,7 @@ The effective counts of a bin are M_eff = n / (1 + (n - 1) rho) at the bin's med
 pairs with at least 95% of the reads on one junction (all or none), observed and expected under a multinomial and
 under the fitted Dirichlet-multinomials, on a random subsample of cells.
 
-Outputs in <out_dir>/<DS>_TEST/: molecules_per_event.tsv (per read bin), molecules_per_event_summary.txt,
+Outputs in <out_dir>/<DS>_TEST/: molecules_per_atse.tsv (per read bin), molecules_per_atse_summary.txt,
 effective_molecules.tsv (per cell: the sum of M_eff over its observed ATSEs, n = 1 counting as 1).
 
 Usage:
@@ -378,9 +378,9 @@ def fitted_bins(fit, settings) -> dict:
 
 
 def bin_table(fit, bins: dict, expected, observed, counted, settings) -> pd.DataFrame:
-    """The table per read bin (molecules_per_event.tsv), with the all-or-none shares of the subsample."""
+    """The table per read bin (molecules_per_atse.tsv), with the all-or-none shares of the subsample."""
     pairs_of_bin, all_or_none_of_bin = fit["pairs"].sum(0), fit["all_or_none"].sum(0)
-    # The paper's column names
+    # The original column names
     return pd.DataFrame({
         # reads and the pooled fit
         "bin": settings["read_bin_labels"],
@@ -407,14 +407,14 @@ def bin_table(fit, bins: dict, expected, observed, counted, settings) -> pd.Data
 
 
 def write_summary(path: str, data, fit, bins: dict, table: pd.DataFrame, settings) -> None:
-    """molecules_per_event_summary.txt: the counts of cells, ATSEs and pairs, the slopes, and the table."""
+    """molecules_per_atse_summary.txt: the counts of cells, ATSEs and pairs, the slopes, and the table."""
     with open(path, "w") as handle:
-        handle.write(f"cells {data['n_cells']}; events kept (>={settings['min_cells_per_atse']} observed cells) "
+        handle.write(f"cells {data['n_cells']}; ATSEs kept (>={settings['min_cells_per_atse']} observed cells) "
                      f"{data['kept_atses'].sum()}; pairs n>=2 {fit['n_pairs']}; dropped (LOO group <"
                      f"{settings['loo_min_cells']} cells or <{settings['loo_min_reads']} reads) {fit['n_dropped']}\n")
-        handle.write(f"pooled: slope of M_eff vs median n = {bins['slope_pooled']:.5f}; within-event additive: slope = "
-                     f"{bins['slope_within']:.5f}; additive model on {len(bins['used'])} events "
-                     f"({bins['n_every_bin']} events with >={settings['min_pairs_per_bin']} pairs in all five bins); "
+        handle.write(f"pooled: slope of M_eff vs median n = {bins['slope_pooled']:.5f}; within-ATSE additive: slope = "
+                     f"{bins['slope_within']:.5f}; additive model on {len(bins['used'])} ATSEs "
+                     f"({bins['n_every_bin']} ATSEs with >={settings['min_pairs_per_bin']} pairs in all five bins); "
                      f"rho_low (2-4 bin) = {bins['rho_pooled'][0]:.5f}\n")
         handle.write(table.to_string(index=False) + "\n")
 
@@ -464,8 +464,8 @@ def main():
     # All-or-none shares on the subsample, then the tables
     expected, observed, counted = expected_all_or_none(data, bins["rho_pooled"], rng, settings)
     table = bin_table(fit, bins, expected, observed, counted, settings)
-    table.to_csv(os.path.join(out_dir, "molecules_per_event.tsv"), sep="\t", index=False)
-    write_summary(os.path.join(out_dir, "molecules_per_event_summary.txt"), data, fit, bins, table, settings)
+    table.to_csv(os.path.join(out_dir, "molecules_per_atse.tsv"), sep="\t", index=False)
+    write_summary(os.path.join(out_dir, "molecules_per_atse_summary.txt"), data, fit, bins, table, settings)
     per_cell_effective_counts(data, bins["meff_within"], arguments.dataset, settings).to_csv(
         os.path.join(out_dir, "effective_molecules.tsv"), sep="\t", index=False)
     log(TAG, "done")

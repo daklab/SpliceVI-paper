@@ -4,8 +4,9 @@ EasySci supplementary figure. That model keeps the AB model's encoders frozen, s
 model's.
 
 The latent is computed on the joint AB + EasySci training file and the EasySci metacells are kept. Each metacell is
-labeled with its cell type, or with "Other EasySci types" when the type is not one of the paper's EasySci cell types.
-The UMAP is fitted on the standardized latent with umap-learn.
+labeled with its cell type, or with "Other EasySci types" when the type is not one of the EasySci cell types studied.
+The UMAP is fitted on the standardized latent with umap-learn. The latent is computed on a GPU, whose sums are
+accumulated in no fixed order, so the layout changes between runs; the coordinates shown in the paper are deposited.
 
 Output: <out_dir>/<out_name>_umap.tsv.gz (cell, dataset, cell_type, source_label, umap1, umap2).
 
@@ -39,7 +40,7 @@ def easysci_latent(model_dir: str, mdata_path: str, batch_size: int):
     model = SPLICEVI.load(model_dir, adata=mdata)
     model.to_device("cuda" if torch.cuda.is_available() else "cpu")
 
-    # The joint latent of every row, then the EasySci rows (the AB rows are labelled by technology)
+    # The joint latent of every row, then the EasySci rows (the AB rows are labeled by technology)
     latent = model.get_latent_representation(adata=mdata, modality="joint", batch_size=batch_size)
     is_easysci = ~mdata.obs.technology.astype(str).str.contains("AB").values
     return latent[is_easysci], mdata.obs[is_easysci]
@@ -70,7 +71,7 @@ def main():
     embedding = umap.UMAP(n_neighbors=DEFAULTS["n_neighbors"], min_dist=DEFAULTS["min_dist"],
                           metric=DEFAULTS["metric"], random_state=DEFAULTS["random_state"]).fit_transform(standardized)
 
-    # One row per metacell, cell types outside the paper's 11 grouped together
+    # One row per metacell, cell types outside the 11 studied grouped together
     table = pd.DataFrame({"cell": obs.index.values,
                           "dataset": "EasySci",
                           "cell_type": np.where(np.isin(cell_types, CELL_TYPES), cell_types, OTHER_TYPES),

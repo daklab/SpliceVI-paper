@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks whether the transfer model with fine-tuned decoders predicts EasySci's splicing or carries over the AB
-atlas's splicing (Figure 3f).
+atlas's splicing (Figure 4a).
 
 For each cell type both atlases have and each junction, three PSI values are compared:
     AB PSI     pooled reads of the AB training cells of the type
@@ -122,7 +122,7 @@ def compare_junctions(splicing_var, reads: dict, model_psi: dict, arguments) -> 
                   & (allen_atse_reads >= arguments.min_reads)
                   & (np.abs(psi_allen - psi_easysci) >= arguments.min_difference))
 
-        # Whether the model is closer to EasySci (and to its unseen nuclei) than to AB (the paper's column names)
+        # Whether the model is closer to EasySci (and to its unseen nuclei) than to AB (the original column names)
         for j in np.flatnonzero(enters):
             closer_unseen = (abs(psi_model[j] - psi_unseen[j]) < abs(psi_model[j] - psi_allen[j])
                              if unseen_atse_reads[j] >= arguments.min_reads else np.nan)

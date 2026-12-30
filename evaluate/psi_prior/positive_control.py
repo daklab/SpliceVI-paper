@@ -6,6 +6,10 @@ the null test, these comparisons have real differences, so the DS test should fi
 The halves and the DS settings are those of null_splits.py. The pairs of type indices are in the settings
 (evaluation.psi_prior.positive_control.pairs).
 
+The DS tests sample from the model, so the random seed (evaluation.psi_prior.positive_control.seed) is set before each
+test and a rerun repeats exactly. The original run did not set it, and its counts differ from a seeded run by a few
+percent: the current figure panel cannot be reproduced exactly (README.md).
+
 Output: <out_dir>/positive_control/<setting>_posctrl.tsv, one row per pair, delta and nominal FDR (with the largest DS
 probability).
 
@@ -19,6 +23,7 @@ import os
 
 import numpy as np
 import pandas as pd
+import scvi
 
 from common.messages import log
 from common.run_records import write_run_record
@@ -60,7 +65,8 @@ def main():
         second = animal_balanced_halves(np.flatnonzero(cell_types == types[index_b]), animals, rule["split_seed"])[0]
 
         for delta in rule["deltas"]:
-            # DS between them, and the junctions observed in both
+            # DS between them (the same seed for every test), and the junctions observed in both
+            scvi.settings.seed = settings["positive_control"]["seed"]
             table = model.differential_splicing(adata=mdata, idx1=first, idx2=second, delta=delta, silent=True,
                                                 **settings["differential_splicing"])
             observed_both = (table.n_obs_group1 > 0) & (table.n_obs_group2 > 0)

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""UMAP coordinates of the presence-versus-content test (supplementary figures S_umaps_tms and S_umaps_allen).
+"""UMAP coordinates of the presence-versus-content test (Figure 1f and the supplementary
+figures S_umaps_tms and S_umaps_allen).
 
 For each atlas and model, one UMAP of the latent space of the real TEST input and one of the content-only input
 (junction usage redrawn around the population usage, ATSE reads kept), each fitted on its own with the same settings
 (never projected onto each other). Each embedding is standardized before the UMAP. scVI sees no splicing input, so
 its latent space is the same on both inputs: only its real-input UMAP is made. Each model's cells are the cells it is
 scored on in Figure 1 (tuVI and TRVI: the cells of the cell types they were fitted on). The 8 largest cell types of
-each atlas (by TEST cells, ties by name) are listed for the figure's colours.
+each atlas (by TEST cells, ties by name) are listed for the figure's colors.
 
 Inputs:
     --embeddings_dir   <dataset>_<model>.npz of export_latents.py and scQuint (cells, label, in_model for tuVI and
@@ -23,7 +24,7 @@ The UMAP settings, the models (figure key -> embedding file), the number of cell
 config/settings.yaml, evaluation.latents.umap.
 
 Hardware: on other hardware the whole layout changes, not only the last digits. The coordinates depend on the CPU type
-and on the number of threads of numba and the linear algebra libraries, which the script fixes. The paper's are
+and on the number of threads of numba and the linear algebra libraries, which the script fixes. The original ones are
 reproduced exactly with 8 threads on an Intel Xeon E5-2690 v4 (evaluation.latents.umap threads and cpu_constraint),
 with 4 or 8 SLURM CPUs, but not with 4 threads, with 2 logical CPUs, or on an AMD EPYC 9254 (an Intel Xeon Gold
 6226R was tested only with 2 logical CPUs, which also fails on the Intel Xeon E5-2690 v4). The job needs at least 8
@@ -48,7 +49,7 @@ from common.config import load_config, setting
 from common.files import file_md5
 from common.messages import log
 from common.run_records import write_run_record
-from evaluate.latents.score_latents import leafletfa_live, load
+from evaluate.latents.score_latents import leafletfa_embedding_file, leafletfa_live, load
 
 TAG = "UMAP"
 LATENTS = setting("evaluation.latents")
@@ -74,7 +75,7 @@ def model_embeddings(embeddings_dir: str, fits_dir: str, prefix: str, dataset: s
         data, _ = leafletfa_live(fits_dir, prefix, dataset, seed, LATENTS)
         fit = os.path.join(fits_dir, dataset, LATENTS["leafletfa"]["fit"].format(seed=seed))
         paths = [os.path.join(fit, "fit", "fit.npz"),
-                 os.path.join(fit, LATENTS["leafletfa"]["embeddings_folder"], f"{prefix}_leafletfa.npz")]
+                 leafletfa_embedding_file(fit, prefix)]
 
     # Every other model: its embedding file
     else:
@@ -139,7 +140,7 @@ def all_umaps(embeddings_dir: str, fits_dir: str) -> tuple:
             data, inputs = model_embeddings(embeddings_dir, fits_dir, prefix, dataset, embedding)
             meta["inputs"][f"{dataset}/{key}"] = inputs
 
-            # The cell types to colour: from the first model's TEST cells, the same for every model
+            # The cell types to color: from the first model's TEST cells, the same for every model
             if index == 0:
                 meta["cell_types"][dataset] = largest_cell_types(data["label"].astype(str), SETTINGS["n_cell_types"])
 

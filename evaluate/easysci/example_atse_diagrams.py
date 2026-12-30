@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The drawings of the examples' ATSEs (Figure 4f and the examples of the EasySci validation
-supplementary figure): for every example junction, the junctions of its ATSE in the EasySci junction catalog and the
-exons they join, from the GENCODE vM19 annotation.
+"""The drawings of the examples' ATSEs (Figure 4f and the examples of the EasySci validation supplementary figure, from
+figure4_tables.py, and the Slain1 supplementary figure, from slain1_figure.py): for every example junction, the
+junctions of its ATSE in the EasySci junction catalog and the exons they join, from the GENCODE vM19 annotation.
 
 A junction "chrom_A_B_strand" joins the exon whose last base is A to the exon whose first base is B + 1. An exon is
 named by its number in the transcript with the most exons that has it (protein-coding transcripts first, the name
@@ -16,6 +16,7 @@ Usage:
     export PYTHONPATH=$PWD
     python evaluate/easysci/example_atse_diagrams.py --example_trace <figure4_tables.py example_trace.tsv> \\
         --mdata <EasySci training nuclei .h5mu> --out <example_atse_diagrams.json>
+    (for the Slain1 figure: --example_trace <slain1_figure.py slain1_trace4.tsv> --out <slain1_atse_diagram.json>)
 """
 import argparse
 import json
@@ -74,7 +75,7 @@ def matching_exon(gene_exons: pd.DataFrame, position: int, side: str):
     # The name: the exon's number in the transcript with the most exons (protein-coding transcripts first)
     protein_coding = matches[matches.transcript_type == "protein_coding"]
     candidates = protein_coding if len(protein_coding) else matches
-    longest = candidates.sort_values("n", ascending=False).iloc[0]   # the paper's (default) sort
+    longest = candidates.sort_values("n", ascending=False).iloc[0]   # the original (default) sort
 
     # The block spans every annotated exon with that end
     if side == "end":
@@ -128,11 +129,11 @@ def atse_drawing(junction: str, gene: str, splicing_var: pd.DataFrame, exons: pd
 def parse_arguments():
     """Command-line options."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--example_trace", required=True, help="example_trace.tsv of figure4_tables.py")
+    parser.add_argument("--example_trace", required=True,
+                        help="example_trace.tsv of figure4_tables.py, or slain1_trace4.tsv of slain1_figure.py")
     parser.add_argument("--mdata", required=True, help="EasySci training nuclei (the junction catalog)")
     parser.add_argument("--out", required=True)
-    parser.add_argument("--gtf", default=os.path.join(load_config()["paths"]["data"]["genome_annotation"], "genes",
-                                                      "genes.gtf"))
+    parser.add_argument("--gtf", default=load_config()["paths"]["data"]["genome_gtf"])
     return parser.parse_args()
 
 
@@ -153,6 +154,7 @@ def main():
         log(TAG, f"{junction} ({gene}): {len(drawings[junction]['exons'])} exons, alternative "
                  f"{drawings[junction]['alternative']}")
 
+    os.makedirs(os.path.dirname(os.path.abspath(arguments.out)), exist_ok=True)
     with open(arguments.out, "w") as handle:
         json.dump(drawings, handle, indent=1)
 

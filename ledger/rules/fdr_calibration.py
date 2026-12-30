@@ -1,5 +1,5 @@
 """Ledger numbers of the FDR calibration (evaluate/fdr_calibration/): the share of false DS junctions among those
-significant at the paper's expected FDR (DM posterior sample), on the downsampled AB data judged against full depth and
+significant at the expected FDR (DM posterior sample), on the downsampled AB data judged against full depth and
 on EasySci judged against the unseen nuclei, and the size of the null test within cell types."""
 from common.config import setting
 from ledger.ledger_rows import Number, count, fdr, one_row, percent

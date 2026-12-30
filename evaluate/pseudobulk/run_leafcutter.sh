@@ -8,6 +8,8 @@
 # Writes <pair>/leafcutter_groups.txt and <pair>/leafcutter_{cluster_significance,effect_sizes}.txt. When no cluster of
 # a pair passes the filters, leafcutter_ds.R stops with an error and writes no effect sizes. That pair is reported as
 # "FAILED" and the loop goes on: the scoring treats a pair without effect sizes as one where LeafCutter tested nothing.
+# The full-depth results of about half of the pairs differ on another CPU type, by up to about 40 significant clusters
+# in a pair, so the pipeline runs each pair on the CPU type of its original task (README.md of this folder).
 #
 # Usage: bash evaluate/pseudobulk/run_leafcutter.sh <pairs_dir> [<pair folder pattern, default *__vs__*>]
 #        Run from the repository root with the Python environment active (for the settings). The pattern lets one job

@@ -1,5 +1,6 @@
-"""Scores the planted-change test on the ATSEs inside tuVI / TRVI's input (Figure 1c inset and its numbers): how well
-each model's latent space tells planted cells apart from the others, on the cells tuVI and TRVI embed.
+"""Scores the planted-change test on the ATSEs inside tuVI / TRVI's input (Figure 1c open markers, Figure 1e and
+their numbers): how well each model's latent space tells planted cells apart from the others, on the cells tuVI and
+TRVI embed.
 
 The measures are the main test's (score_latents.py): out-of-fold AUROC with its 95% interval over animals, and at the
 chance shift the permutation chance level within cell type and animal.
@@ -44,7 +45,7 @@ def score(data: dict, key: str, cells, delta: float, settings) -> dict:
     """The planted-change measures of one embedding (data[key]) on the given cells."""
     planted, animals = data["planted"].astype(int)[cells], data["mouse"].astype(str)[cells]
 
-    # Folds group cells by cell type and animal
+    # The groups the chance level permutes labels within: cell type and animal (the folds are whole animals)
     groups = np.char.add(np.char.add(data["label"].astype(str)[cells], "||"), animals)
     embedding = np.asarray(data[key], np.float64)[cells]
     return planted_auroc(embedding, planted, animals, groups, delta, settings)[0]

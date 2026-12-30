@@ -15,7 +15,7 @@ full-depth reads of the cells that have thinned reads.
 
 Inputs: the setting's TEST file, the TRAIN file (cell table), the TRAIN junction reads and junction table of the
 count matrices export_latents.py writes (--model_kind counts: <atlas>_TRAIN_counts.npz, <atlas>_var.tsv).
-Outputs in out_dir/shrinkage/ (the paper's folder name):
+Outputs in out_dir/shrinkage/ (the original folder name):
     <setting>_k<kappa>.tsv                  the measures, with the job's own intervals
                                             (summarize.py between_type_differences recomputes them on a fixed set of
                                             junctions)

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """The null test of the FDR calibration at single-nucleus depth: within one cell type, the metacells are split at random
-into two groups, and SpliceVI's DS between the groups (the paper's settings) has no true difference, so every DS
+into two groups, and SpliceVI's DS between the groups (the original settings) has no true difference, so every DS
 junction is a false one.
 
-Two models, as the paper's DS runs (no training):
+Two models, as the original DS runs (no training):
     ab        the model trained on the downsampled AB data, on the downsampled data
     easysci   the transfer model with fine-tuned decoders, on the EasySci training metacells
 Two kinds of split:
     donor_balanced   each donor's metacells shuffled and dealt alternately to the two groups (random starting side)
     mouse            a random half of the donors (rounded down) against the rest
-The DS settings are those of the paper's runs (evaluate/splicevi_de_ds/): DM posterior samples, delta 0.1, depth inputs
+The DS settings are those of the original runs (evaluate/splicevi_de_ds/): DM posterior samples, delta 0.1, depth inputs
 fixed to the file's mean, scvi's seed (seed) reset before every DS test. One generator (split_seed) draws the splits,
 restarted for every cell type.
 
@@ -17,7 +17,7 @@ Steps:
     splits      the splits of one model and split kind -> <model>_splits.tsv (donor_balanced) or
                 <model>_mouse_splits.tsv:
                 per split, the DS junctions at each expected FDR level and read-support minimum, the largest proba_ds.
-                With --check, one real pair of the paper's run recomputed against its DS table -> <model>_check.tsv
+                With --check, one real pair of the original run recomputed against its DS table -> <model>_check.tsv
     summarize   per model, split kind and cell type (and all cell types): splits with DS junctions at FDR 0.05 (read
                 support >= 0 and >= 3), their one-sided 95% upper bound, the DS junctions per split -> summary.tsv
 
@@ -25,7 +25,7 @@ Usage:
     export PYTHONPATH=$PWD
     python evaluate/fdr_calibration/null_splits.py splits --model ab --model_dir <model> --mdata <data .h5mu> \\
         --cell_types Excitatory_neurons Inhibitory_neurons ... --split_kind donor_balanced --out_dir <dir> \\
-        [--check --reference_run <paper DS run folder>]
+        [--check --reference_run <original DS run folder>]
     python evaluate/fdr_calibration/null_splits.py summarize --out_dir <dir>
 """
 import argparse
@@ -50,7 +50,7 @@ FILE_NAMES = {"donor_balanced": "{model}_splits.tsv", "mouse": "{model}_mouse_sp
 # ----------------------------------------------------------------------------------------------------------------------
 def load(model_dir: str, mdata_path: str):
     """The data with its cell types, and the model (DS fixes its depth inputs at the file's mean, fix_depth_inputs of
-    the settings, as the paper's DS runs, evaluate/splicevi_de_ds/run_cell_type_pairs.py)."""
+    the settings, as the original DS runs, evaluate/splicevi_de_ds/run_cell_type_pairs.py)."""
     import mudata as mu
     import torch
     from splicevi import SPLICEVI
@@ -72,23 +72,23 @@ def differential_splicing(model, mdata, first, second, settings):
 
 
 def check_real_pair(model, mdata, pair_types, reference_run: str, cell_types, settings) -> pd.DataFrame:
-    """One real pair of the paper's run recomputed: the largest |proba_ds| difference against its DS table."""
-    # The pair's folder name in the paper's run (either order)
+    """One real pair of the original run recomputed: the largest |proba_ds| difference against its DS table."""
+    # The pair's folder name in the original run (either order)
     pair = "__vs__".join(pair_types)
     if not os.path.exists(os.path.join(reference_run, pair)):
         pair = "__vs__".join(pair_types[::-1])
 
-    # DS between the two whole cell types, as in the paper's run
+    # DS between the two whole cell types, as in the original run
     type_a, type_b = pair.split("__vs__")
     table = differential_splicing(model, mdata, np.flatnonzero(cell_types == type_a),
                                   np.flatnonzero(cell_types == type_b), settings)
 
-    # The probabilities against the paper's table, junction by junction
+    # The probabilities against the original table, junction by junction
     reference = pd.read_csv(os.path.join(reference_run, pair, "DS.csv.gz"), index_col=0)
     matched = table.set_index("junction_id").loc[reference.junction_id.values]
     difference = np.abs(matched.proba_ds.values - reference.proba_ds.values)
 
-    # The paper's column names (recomputed and published DS junction counts)
+    # Column names as in the original tables (recomputed and reported DS junction counts)
     check = dict(pair=pair,
                  junctions=len(reference),
                  max_abs_diff_proba=float(difference.max()),
@@ -135,7 +135,7 @@ def null_rows(model, mdata, model_name: str, kind: str, chosen_types, n_splits: 
             table = differential_splicing(model, mdata, first, second, settings)
             support = np.minimum(table.n_obs_group1, table.n_obs_group2).values
 
-            # The split's groups and the largest probabilities (paper's column names: units = metacells)
+            # The split's groups and the largest probabilities (original column names: units = metacells)
             row = dict(model=model_name,
                        split_kind=kind,
                        cell_type=cell_type,
@@ -212,12 +212,12 @@ def parse_arguments():
     parser.add_argument("step", choices=["splits", "summarize"])
     parser.add_argument("--model", choices=list(SETTINGS["models"]), help="splits: which model")
     parser.add_argument("--model_dir", help="splits: the saved model")
-    parser.add_argument("--mdata", help="splits: the data the paper's DS ran on")
+    parser.add_argument("--mdata", help="splits: the data the original DS ran on")
     parser.add_argument("--cell_types", nargs="+", help="splits: the cell types to split")
     parser.add_argument("--split_kind", choices=list(FILE_NAMES), default="donor_balanced")
     parser.add_argument("--splits", type=int, default=SETTINGS["n_splits"])
-    parser.add_argument("--check", action="store_true", help="splits: recompute one real pair of the paper's run")
-    parser.add_argument("--reference_run", help="--check: the paper's DS run folder")
+    parser.add_argument("--check", action="store_true", help="splits: recompute one real pair of the original run")
+    parser.add_argument("--reference_run", help="--check: the original DS run folder")
     parser.add_argument("--out_dir", required=True)
     arguments = parser.parse_args()
     if arguments.step == "splits":
@@ -249,7 +249,7 @@ def main():
                      file_name=f"run_info_{arguments.model}_{arguments.split_kind}.json", settings=SETTINGS)
     mdata, model = load(arguments.model_dir, arguments.mdata)
 
-    # Optionally, one real pair of the paper's run first
+    # Optionally, one real pair of the original run first
     if arguments.check:
         check_real_pair(model, mdata, SETTINGS["models"][arguments.model]["check_pair"], arguments.reference_run,
                         mdata.obs["broad_cell_type"].astype(str).values, SETTINGS).to_csv(

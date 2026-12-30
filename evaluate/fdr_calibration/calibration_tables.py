@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Whether SpliceVI's posterior expected FDR is calibrated (the FDR calibration supplementary figure and its numbers).
-No model is run: the scripts read the DS tables of the paper's runs and the pseudobulk of the reference cells.
+No model is run: this script reads the DS tables of the SpliceVI DE / DS step (evaluate/splicevi_de_ds) and the
+pseudobulk of the reference cells.
 
 DS junctions at expected FDR level L are those of significant_at_fdr(proba_ds, L) over all junctions of a pair, kept
 when their read support (the smaller of n_obs_group1 and n_obs_group2: cells with reads on the ATSE in the less-observed
 cell type) is at least k. The expected FDR of a set of DS junctions is the mean of 1 - proba_ds over them.
 
-Two data sets, each with the DM posterior sample (the paper's setting) and the posterior mean:
+Two data sets, each with the DM posterior sample (the original setting) and the posterior mean:
     downsampled AB   the 45 pairs of Figure 3, DS on the downsampled data, references from the full-depth pseudobulk.
                      Reference A: full-depth LeafCutter finds the junction, among the junctions in introns it tested.
                      Reference B: the full-depth pooled dPSI is at least delta_psi in the direction of SpliceVI's dPSI,
@@ -319,7 +320,7 @@ def restore_tables(junctions: pd.DataFrame, settings) -> tuple:
 
 def rare_easysci(junctions: pd.DataFrame, cell_type_groups: str, settings) -> pd.DataFrame:
     """EasySci, DM posterior sample: DS junctions on all pairs and on pairs with one or two rare cell types (fewer
-    than rare_units training metacells)."""
+    than rare_metacells training metacells)."""
     rare = settings["rare"]
 
     # Training metacells per cell type, and each pair's number of rare cell types
@@ -327,8 +328,8 @@ def rare_easysci(junctions: pd.DataFrame, cell_type_groups: str, settings) -> pd
     training_metacells = groups.set_index("cell_type")["units"]
     easysci = junctions[(junctions.data == EASYSCI) & (junctions.setting == "posterior sample")].copy()
     types = easysci.pair.str.split("__vs__", expand=True)
-    easysci["rare_types"] = ((types[0].map(training_metacells) < rare["rare_units"]).astype(int).values
-                             + (types[1].map(training_metacells) < rare["rare_units"]).astype(int).values)
+    easysci["rare_types"] = ((types[0].map(training_metacells) < rare["rare_metacells"]).astype(int).values
+                             + (types[1].map(training_metacells) < rare["rare_metacells"]).astype(int).values)
     # Per group of pairs: the DS junctions by level and read support, and by proba_ds cutoff
     rows = []
     for label, subset in (("any pair", easysci),
@@ -342,7 +343,7 @@ def rare_easysci(junctions: pd.DataFrame, cell_type_groups: str, settings) -> pd
                         support_min=minimum,
                         calls=len(found),
                         expected_fdr=expected_fdr(found),
-                        checkable=len(scored),   # the paper's column name: junctions that entered validation
+                        checkable=len(scored),   # the original column name: junctions that entered validation
                         false_unseen=share_false(scored, "true_B"),
                         pairs_n=subset.pair.nunique())
 
@@ -365,7 +366,7 @@ def write_junction_tables(junctions: pd.DataFrame, out_dir: str, settings) -> No
 
 
 def write_subset_tables(out_dir: str, cell_type_groups: str, settings) -> None:
-    """The tables made from junctions_p50.tsv.gz as written (pandas' default float parsing, as the paper's): the
+    """The tables made from junctions_p50.tsv.gz as written (pandas' default float parsing, as the original): the
     reliability with read support >= 10 too, the read-support and proba_ds subsets, and the rare cell types."""
     junctions = pd.read_csv(os.path.join(out_dir, "junctions_p50.tsv.gz"), sep="\t")
 

@@ -50,7 +50,7 @@ def null_summary(out_dir: str) -> pd.DataFrame:
     runs = pd.concat([pd.read_csv(path, sep="\t") for path in
                       sorted(glob.glob(os.path.join(out_dir, "null_splits", "*_k*_t*.tsv")))], ignore_index=True)
 
-    # The share of runs with any DS junction, with its exact interval (the paper's column names)
+    # The share of runs with any DS junction, with its exact interval (the original column names)
     rows = []
     for key, group in runs.groupby(GROUP):
         n, with_call = len(group), int(group.any_call.sum())

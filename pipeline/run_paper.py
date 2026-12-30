@@ -1,16 +1,16 @@
-"""Runs the paper's pipeline, or the part of it that some figures and ledger areas need.
+"""Runs the reproduction pipeline, or the part of it that some figures and ledger areas need.
 
 The jobs are listed in pipeline/jobs/*.yaml (pipeline/catalog.py) and the run groups in pipeline/groups.yaml. A run
 selects targets (figures and ledger areas, by group or by name), takes every job those targets need, directly or
 through other jobs, and submits them in dependency order with common/jobs.py (SLURM or this machine, as
 config/paths.yaml scheduler.mode says).
 
-The models come either from the saved models (--models saved, the default: the paper's models, linked into the run by
+The models come either from the saved models (--models saved, the default: the original models, linked into the run by
 the job link_saved_models) or from training in the run (--models train: the train step's jobs).
 
 --steps keeps only the selected jobs of some pipeline steps and drops their needs on jobs of other steps, for a run
 folder that already holds those steps' inputs: with --steps figures ledger, a folder holding the deposited tables of
-the paper's Zenodo record rebuilds the figures and the ledger without any other job (and without --resume).
+the Zenodo record rebuilds the figures and the ledger without any other job (and without --resume).
 
 Usage:
     export PYTHONPATH=$PWD
@@ -78,7 +78,8 @@ def resolve_needs(jobs: dict, by_base: dict, model_reads: dict, provider: dict) 
 
 
 def expanded(names: list, jobs: dict, by_base: dict, provider: dict) -> list:
-    """Job names, a name of a whole fan-out replaced by its jobs and model:<key> by the job that provides the model."""
+    """Job names, an entry's name replaced by all its jobs (one per value of `for`) and model:<key> by the job that
+    provides the model."""
     found = []
     for name in names:
         if name.startswith("model:"):
@@ -124,7 +125,7 @@ def closure(named: list, jobs: dict) -> list:
 
 
 def ledger_job(areas: list, needs: list) -> Job:
-    """The job that builds the ledger of the selected areas and compares it with the paper's."""
+    """The job that builds the ledger of the selected areas and compares it with the repository's ledger."""
     command = ("python ledger/build_ledger.py --run_id {run_id} --areas " + " ".join(areas) +
                " && python ledger/compare_ledgers.py --run_ledger {run}/ledger/results_ledger.tsv --only_built")
     return Job(name="ledger", step="ledger", command=command, needs=needs, memory_gb=8, time="1:00:00")
@@ -201,14 +202,14 @@ def main():
         raise SystemExit(f"[{TAG}] {run_folder} exists: choose another --run_id, or pass --resume to add to it")
     Runner(config, run_folder, arguments.dry_run).run(selected)
 
-    # Where the comparison with the paper's ledger is (the last line of the ledger job's log)
+    # Where the comparison with the repository's ledger is (the last line of the ledger job's log)
     if any(job.name == "ledger" for job in selected) and not arguments.dry_run:
         log_folder = os.path.join(run_folder, "logs", "ledger")
         if config["paths"]["scheduler"]["mode"] == "local":
             with open(os.path.join(log_folder, "ledger.out")) as handle:
                 log(TAG, f"ledger: {handle.read().strip().splitlines()[-1]} ({log_folder}/ledger.out)")
         else:
-            log(TAG, f"when the ledger job ends, its last line compares the run with the paper's ledger: "
+            log(TAG, f"when the ledger job ends, its last line compares the run with the repository's ledger: "
                      f"{log_folder}/ledger_<job id>.out")
 
 

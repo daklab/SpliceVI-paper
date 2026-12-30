@@ -16,22 +16,29 @@ from common.messages import log
 
 TAG = "JOBS"
 
+# Put after an environment line that activates a conda environment. conda activate replaces the previous environment's
+# entry of PATH where it stands, so a folder that the submitting shell put on PATH outside conda (another environment's
+# bin) stays in front of it, and that environment's python runs instead.
+CONDA_ENVIRONMENT_FIRST = 'export PATH="${CONDA_PREFIX}/bin:${PATH}"'
+
 
 @dataclass
 class Job:
     """One job of the pipeline.
 
-    name          unique within the run, e.g. "evaluate.latents.score_latents_TMS"
-    step          the pipeline step, which names the log folder: data | train | evaluate | figures | ledger
+    name          unique within the run, e.g. "latent_noise_ceiling__TMS"
+    step          the pipeline step, which names the log folder: data | train | models | evaluate | figures | ledger
     command       the shell command, run from the repository root
     needs         names of the jobs whose outputs it reads
     cpus, memory_gb, time    the resources to request (time as H:MM:SS)
     gpu           whether it needs a GPU
-    gpu_type      the GPU type to ask for (a SLURM GPU type such as "b6k"), when the job needs that kind of GPU
-    cpu_type      the CPU type to pin it to, when its results depend on it: a SLURM feature such as "v4", or the name of
-                  a partition of paths.yaml scheduler.partitions (such as "io"), which then sends the job there
+    gpu_type      the GPU type to request, when the job needs that kind of GPU: a name of paths.yaml
+                  scheduler.gpu_types (such as "b6k"), which gives the SLURM GPU type ("" = any GPU)
+    cpu_type      the CPU type to run it on, when its results depend on it: a name of paths.yaml scheduler.cpu_types
+                  (such as "v4"), which gives the SLURM feature ("" = any node), or the name of a partition of
+                  scheduler.partitions (such as "io"), which then sends the job there
     environments  entries of paths.yaml `environments` to set up, in order (e.g. ["python", "r_deseq2"])
-    threads       the number of threads of the numerical libraries, when the paper's job pinned it
+    threads       the number of threads of the numerical libraries, when the original job set it
     partition     a partition of paths.yaml `scheduler.partitions` to use instead of the one chosen by resources
     """
     name: str
@@ -51,7 +58,11 @@ class Job:
 
 def shell_line(job: Job, environments: dict) -> str:
     """The full shell line of a job: its environments, the repository root, PYTHONPATH, thread limits, its command."""
-    parts = [environments[name] for name in job.environments]
+    parts = []
+    for name in job.environments:
+        parts.append(environments[name])
+        if "conda activate" in environments[name]:
+            parts.append(CONDA_ENVIRONMENT_FIRST)
     parts.append(f"cd {shlex.quote(REPOSITORY_ROOT)}")
     parts.append(f"export PYTHONPATH={shlex.quote(REPOSITORY_ROOT)}")
     if job.threads is not None:
@@ -93,6 +104,14 @@ class Runner:
                 self.run_here(job)
                 self.submitted[job.name] = job.name
 
+    def hardware_name(self, table: str, name: str) -> str:
+        """What this cluster calls a CPU or GPU type of the original runs (paths.yaml scheduler.<table>; "" = any)."""
+        names = self.scheduler.get(table, {})
+        if name not in names:
+            raise SystemExit(f"config/paths.yaml scheduler.{table} has no entry {name!r}: add it, with \"\" to run on "
+                             "any node (config/paths.template.yaml)")
+        return names[name] or ""
+
     def sbatch_arguments(self, job: Job) -> list:
         """The sbatch options of a job: partition, resources, CPU type, excluded GPU nodes, dependencies, log file."""
         partitions = self.scheduler["partitions"]
@@ -115,14 +134,18 @@ class Runner:
                      f"--time={job.time}",
                      f"--output={self.log_file(job, with_slurm_id=True)}"]
 
-        # The GPU (of the asked type), the GPU nodes the job cannot use, and the CPU type
+        # The GPU (of the asked type), the GPU nodes the job cannot use, and the CPU type. The job names a GPU or CPU
+        # type of the original runs; paths.yaml scheduler.gpu_types / cpu_types give what this cluster calls it
         if job.gpu:
+            gpu_type = self.hardware_name("gpu_types", job.gpu_type) if job.gpu_type else ""
             excluded = self.scheduler["exclude_gpu_nodes"]
-            exclude = excluded["default"] if job.gpu_type else excluded.get(job.environments[0], excluded["default"])
-            gres = f"gpu:{job.gpu_type}:1" if job.gpu_type else "gpu:1"
+            exclude = excluded["default"] if gpu_type else excluded.get(job.environments[0], excluded["default"])
+            gres = f"gpu:{gpu_type}:1" if gpu_type else "gpu:1"
             arguments += [f"--gres={gres}", f"--exclude={exclude}"]
         if job.cpu_type and not cpu_is_partition:
-            arguments.append(f"--constraint={job.cpu_type}")
+            constraint = self.hardware_name("cpu_types", job.cpu_type)
+            if constraint:
+                arguments.append(f"--constraint={constraint}")
 
         # Wait for the jobs it needs
         if job.needs:

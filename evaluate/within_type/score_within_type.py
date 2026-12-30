@@ -133,7 +133,7 @@ def main():
     splicevi = np.load(f"{prefix}_joint_hidden.npy").astype(np.float64)
     scores.score(SPLICEVI, splicevi)
     scores.score_partial_on_quality(SPLICEVI, splicevi, quality)
-    scores.skip_models(settings["paper_skipped_models"]["score"])   # the paper's second SpliceVI model
+    scores.skip_models(settings["paper_skipped_models"]["score"])   # the second SpliceVI model of the original runs
 
     # The matched scVI latent of the TRAIN and TEST cells, then the ridge and the neighbors on it
     train_latent = scvi_expression_latent(arguments.scvi_dir, arguments.train_mdata, scvi_setup(arguments.atlas))

@@ -36,6 +36,7 @@ from common.arrays import read_h5mu_element, read_layer
 from common.config import setting
 from common.messages import log
 from common.run_records import write_run_record
+from common.stats import residualize
 from evaluate.latents.scoring import StableGroupKFold
 
 TAG = "LATENT DEPTH"
@@ -81,7 +82,7 @@ def depth_inputs(arguments) -> dict:
     cells = obs.index.astype(str).values
 
     # The latent spaces, all in the TEST file's cell order
-    splicevi = np.load(os.path.join(arguments.embeddings_dir, f"{arguments.dataset}_devp.npz"), allow_pickle=True)
+    splicevi = np.load(os.path.join(arguments.embeddings_dir, f"{arguments.dataset}_splicevi.npz"), allow_pickle=True)
     scvi = np.load(os.path.join(arguments.embeddings_dir, f"{arguments.dataset}_scvi.npz"), allow_pickle=True)
     expression = np.load(os.path.join(arguments.out_dir, f"{arguments.dataset}_expression_latent.npz"))
     for name, data in (("SpliceVI", splicevi), ("scVI", scvi), ("expression latent", expression)):
@@ -116,13 +117,6 @@ def nearest(latent, k: int, allowed=None) -> np.ndarray:
 def overlap(first, second) -> float:
     """The mean share of a cell's neighbors in one space that are also its neighbors in the other."""
     return float(((first[:, :, None] == second[:, None, :]).any(2).sum(1) / first.shape[1]).mean())
-
-
-def residual(latent, covariates) -> np.ndarray:
-    """The latent space minus its least-squares fit on the covariates and an intercept."""
-    design = np.column_stack([np.ones(len(covariates)), covariates])
-    coefficients, *_ = np.linalg.lstsq(design, latent, rcond=None)
-    return latent - design @ coefficients
 
 
 def cross_validated_r2(latent, target, folds, settings) -> float:
@@ -188,14 +182,15 @@ def score_subsample(cells, data: dict, rng, settings) -> dict:
         row[f"dlib_{name}"], row[f"ddetj_{name}"] = values
 
     # Depth regressed out linearly
-    by_expression, by_splicing = nearest(residual(expression, depth), k), nearest(residual(splicing, depth), k)
+    by_expression, by_splicing = nearest(residualize(expression, depth), k), nearest(residualize(splicing, depth), k)
     row["ov_resid"] = overlap(by_expression, by_splicing)
     for name, values in neighbor_depth(by_expression, by_splicing, depth, rng, k).items():
         row[f"resid_dlib_{name}"], row[f"resid_ddetj_{name}"] = values
 
     # Depth regressed out with squares and the product
     squares = np.c_[depth, depth ** 2, depth[:, 0] * depth[:, 1]]
-    row["ov_resid_poly2"] = overlap(nearest(residual(expression, squares), k), nearest(residual(splicing, squares), k))
+    row["ov_resid_poly2"] = overlap(nearest(residualize(expression, squares), k),
+                                    nearest(residualize(splicing, squares), k))
 
     # Neighbors only within depth quintiles, their chance level, and with the splicing latent shuffled
     score = ((depth - depth.mean(0)) / depth.std(0)).mean(1)
@@ -280,7 +275,7 @@ def parse_arguments():
     parser.add_argument("--test_mdata", required=True)
     parser.add_argument("--out_dir", required=True)
     parser.add_argument("--model_dir", help="latent: the SpliceVI replicate")
-    parser.add_argument("--embeddings_dir", help="score: the exported embeddings (<DS>_devp.npz, <DS>_scvi.npz)")
+    parser.add_argument("--embeddings_dir", help="score: the exported embeddings (<DS>_splicevi.npz, <DS>_scvi.npz)")
     parser.add_argument("--reps", type=int, default=SETTINGS["reps"],
                         help=f"subsamples per cell type (default {SETTINGS['reps']}, evaluation.latents.depth.reps)")
     arguments = parser.parse_args()

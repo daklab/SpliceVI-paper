@@ -13,7 +13,7 @@ TABLE_NAMES = SETTINGS["datasets"]                # file prefix (TMS | AB) -> da
 SPLICEVI = MODELS[SETTINGS["fair_test"]["splicevi"]]
 DELTA = SETTINGS["chance_delta"]                  # the planted shift the numbers quote
 
-# File prefix -> the atlas name in the macros, as the paper's macros spell it (two styles are in use)
+# File prefix -> the atlas name in the macros, as the original macros spell it (two styles are in use)
 ATLAS_ALLEN = {"TMS": "TMS", "AB": "Allen"}
 ATLAS_AB = {"TMS": "TMS", "AB": "AB"}
 
@@ -126,7 +126,7 @@ def per_type_numbers(sources) -> list:
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The planted change on the ATSEs inside tuVI / TRVI's input (Figure 1c inset)
+# The planted change on the ATSEs inside tuVI / TRVI's input (Figure 1c, open markers)
 # ----------------------------------------------------------------------------------------------------------------------
 
 def input_atse_numbers(sources) -> list:

@@ -1,33 +1,35 @@
 """The pipeline's job catalog: the job files of pipeline/jobs/, expanded into one Job per SLURM job, with every
 placeholder filled in from the configuration.
 
-A job file is a YAML list of job entries:
+A job file is a YAML list of job entries, for example (pipeline/jobs/evaluate_latents.yaml):
 
-    - name: export_tuvi__{dataset}            # unique; fan-out variables in braces after "__" (a need can name the
-                                             # whole fan-out by the part before "__", export_tuvi)
-      step: evaluate                         # data | train | models | evaluate | figures | ledger
-      for: {dataset: [TMS, AB]}              # optional fan-out; several keys are crossed, "a|b": ["x|y", ...] binds two
-      needs: [build_tms]                     # jobs whose outputs it reads (by name, before or after expansion)
-      command: python ... --out {run}/evaluate/latents/emb/{dataset}_tuvi.npz
-      cpus: 2
-      memory_gb: 44                          # or {by: dataset, TMS: 11, AB: 44}
-      time: "0:30:00"                        # memory_gb and time may also be given per fan-out value
-      cpu: io                                # CPU type (a SLURM feature or a partition name), may be a placeholder
-      gpu: false
-      gpu_type: b6k
+    - name: latent_noise_ceiling__{dataset}   # unique; the variables of `for` in braces after "__" (a need can name
+                                              # all the entry's jobs by the part before "__", latent_noise_ceiling)
+      step: evaluate                          # data | train | models | evaluate | figures | ledger
+      for:                                    # optional: one job per value; several keys give one job per
+        dataset|folder: [TMS|tms, AB|allen]   # combination, "a|b": ["x|y", ...] sets two variables together
+      needs: [build_allen, build_tms]         # jobs whose outputs it reads (by name, before or after expansion)
+      command: python evaluate/latents/latent_noise_ceiling.py --dataset {dataset} --model_dir {model:{folder}/1} ...
+      cpus: 4
+      memory_gb: {by: dataset, TMS: 71, AB: 80}             # every resource field may be given per value of a
+      time: {by: dataset, TMS: "2:00:00", AB: "5:00:00"}    # `for` variable, as here
+      cpu: "{setting:evaluation.latents.depth.cpu.noise_ceiling.{dataset}}"   # CPU type (a SLURM feature or a
+                                                                              # partition name)
       environments: [python]
-      threads: 8
-      provides: [tms/1]                      # model keys a training or linking job writes (config/saved_models.yaml)
 
-Placeholders in commands and in the cpu, memory and fan-out values:
+Other entries also set gpu, gpu_type (e.g. b6k), threads and provides (the model keys a training or linking job writes,
+config/saved_models.yaml, e.g. ['{group}/{replicate}']).
+
+Placeholders are filled in the name, command, needs, cpu and provides fields, and in a `for` value given as one
+placeholder (the LeafCutter pairs of {setting:evaluation.pseudobulk.leafcutter_full_cpu}):
 
     {run} {run_id}           the run's folder and id
-    {paths.<key>}            a value of config/paths.yaml, e.g. {paths.data.model_ready}
+    {paths.<key>}            a value of config/paths.yaml, e.g. {paths.data.model_ready_splicing}
     {setting:<key>}          a value of config/settings.yaml (a list is joined with spaces), the key written with
-                             dots, a key holding dots in brackets (cpu.null_splits.TMS.[0.02].3)
+                             dots, a key holding dots in brackets (evaluation.psi_prior.cpu.null_splits.TMS.[0.02].3)
     {model:<key>}            a saved or trained model's folder in the run (config/saved_models.yaml); the job then
                              also needs the job that provides that model
-    {<variable>}             a fan-out variable
+    {<variable>}             a variable of `for`
 """
 from __future__ import annotations
 
@@ -109,8 +111,8 @@ class Resolver:
         return text
 
 
-def fan_out(entry: dict, resolver: Resolver) -> list:
-    """The variable bindings of an entry: one dictionary per expanded job (one empty dictionary without fan-out)."""
+def job_variables(entry: dict, resolver: Resolver) -> list:
+    """The values of an entry's `for` variables: one dictionary per job (one empty dictionary without `for`)."""
     axes = []
     for key, values in (entry.get("for") or {}).items():
         if isinstance(values, str):
@@ -122,22 +124,22 @@ def fan_out(entry: dict, resolver: Resolver) -> list:
 
 
 def per_variable(value, variables: dict):
-    """A field value, or its value for this job when it is given per value of a fan-out variable
+    """A field value, or its value for this job when it is given per value of a `for` variable
     ({by: <variable>, <value>: ..., ...})."""
     return value[variables[value["by"]]] if isinstance(value, dict) else value
 
 
 def models_of(command: str, resolver: Resolver, variables: dict) -> set:
-    """The model keys a command reads ({model:<key>} placeholders, fan-out variables filled in)."""
+    """The model keys a command reads ({model:<key>} placeholders, `for` variables filled in)."""
     keys = re.findall(r"\{model:([^{}]*(?:\{[^{}]+\}[^{}]*)*)\}", command)
     return {resolver.fill(key, variables) for key in keys}
 
 
 def expand(entry: dict, resolver: Resolver) -> list:
     """The jobs of one entry as (base name, Job, models read, models provided): the base name (the entry's name) lets a
-    need name the whole fan-out, and the model keys tell the runner which job provides each model a job reads."""
+    need name all the entry's jobs, and the model keys tell the runner which job provides each model a job reads."""
     jobs = []
-    for variables in fan_out(entry, resolver):
+    for variables in job_variables(entry, resolver):
         cpu = resolver.fill(str(entry["cpu"]), variables) if entry.get("cpu") else None
         job = Job(name=resolver.fill(entry["name"], variables), step=entry["step"],
                   command=resolver.fill(" ".join(entry["command"].split()), variables),
@@ -145,8 +147,8 @@ def expand(entry: dict, resolver: Resolver) -> list:
                   memory_gb=int(per_variable(entry.get("memory_gb", 4), variables)),
                   time=str(per_variable(entry.get("time", "1:00:00"), variables)),
                   cpu_type=cpu if cpu not in ("", "None", "none") else None,
-                  **{field: entry[field] for field in JOB_FIELDS if field in entry})
+                  **{field: per_variable(entry[field], variables) for field in JOB_FIELDS if field in entry})
         provides = {resolver.fill(key, variables) for key in entry.get("provides", [])}
-        base = entry["name"].split("__{")[0]   # the name without its fan-out part, which a need can name
+        base = entry["name"].split("__{")[0]   # the name without its `for` part, which a need can name
         jobs.append((base, job, models_of(entry["command"], resolver, variables), provides))
     return jobs

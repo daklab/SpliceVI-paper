@@ -17,8 +17,9 @@ Usage:
     export PYTHONPATH=$PWD
     python evaluate/splicing_coverage/observed_atses.py counts --dataset TMS --mdata <TMS test .h5mu> --out_dir <dir>
     python evaluate/splicing_coverage/observed_atses.py detect --dataset TMS --mdata <TMS test .h5mu> --out_dir <dir>
-    python evaluate/splicing_coverage/observed_atses.py easysci --easysci_dir <EasySci v2 build> \
-        --mdata <all-nuclei metacell .h5mu> --out_dir <dir>
+    python evaluate/splicing_coverage/observed_atses.py easysci --mdata <all-nuclei metacell .h5mu> --out_dir <dir>
+        (the nucleus counts and membership table default to paths.data.easysci_nucleus_junction_counts and
+        paths.data.easysci_metacell_membership)
 """
 import argparse
 import os
@@ -83,7 +84,7 @@ def counts(arguments) -> None:
     positive.eliminate_zeros()
     by_stored_totals = np.diff(positive.indptr)
 
-    # Per cell (the paper's column names)
+    # Per cell (the original column names)
     stem = os.path.join(arguments.out_dir, f"counts_{arguments.dataset}_TEST")
     pd.DataFrame(dict(cell=np.arange(len(by_junction_sum)),
                       events_ruleA_junction_sum=by_junction_sum,
@@ -171,7 +172,7 @@ def detect(arguments) -> None:
             for b in np.flatnonzero(in_bin):
                 rows.append((start + row, b, int(in_bin[b]), int(observed_in_bin[b])))
 
-    # Per cell and bin (the paper's column names)
+    # Per cell and bin (the original column names)
     per_cell = pd.DataFrame(rows, columns=["cell", "bin_idx", "n_events", "n_observed"])
     per_cell["bin"] = np.array(labels)[per_cell.bin_idx]
     per_cell["frac_observed"] = per_cell.n_observed / per_cell.n_events
@@ -189,10 +190,8 @@ def detect(arguments) -> None:
 
 def easysci(arguments) -> None:
     """Observed ATSEs per EasySci nucleus and per metacell."""
-    files = SETTINGS["easysci"]
-
     # Per-nucleus junction reads of the EasySci build
-    with h5py.File(os.path.join(arguments.easysci_dir, files["nucleus_counts"]), "r") as handle:
+    with h5py.File(arguments.nucleus_counts, "r") as handle:
         reads = single_precision(handle["X"])
         names = read_elem(handle["obs"]).index.astype(str).values
         var = read_elem(handle["var"])
@@ -204,7 +203,7 @@ def easysci(arguments) -> None:
     reads = (reads @ sp.diags(strict.astype(np.float32))).tocsr()
 
     # The nuclei of the metacells, in the membership table's order
-    membership = pd.read_csv(os.path.join(arguments.easysci_dir, files["membership"]), sep="\t",
+    membership = pd.read_csv(arguments.membership, sep="\t",
                              usecols=["sample", "unit", "heldout"])
     rows = pd.Series(np.arange(len(names)), index=names).reindex(membership["sample"].astype(str).values)
 
@@ -267,8 +266,11 @@ def parse_arguments():
     parser.add_argument("step", choices=["counts", "detect", "easysci"])
     parser.add_argument("--dataset", choices=["TMS", "AB"], help="counts, detect: the dataset")
     parser.add_argument("--mdata", help="counts, detect: the TEST MuData. easysci: the all-nuclei metacell MuData")
-    parser.add_argument("--easysci_dir", default=load_config()["paths"]["data"]["easysci"],
-                        help="easysci: the EasySci v2 build (default paths.data.easysci)")
+    data_paths = load_config()["paths"]["data"]
+    parser.add_argument("--nucleus_counts", default=data_paths["easysci_nucleus_junction_counts"],
+                        help="easysci: junction reads per nucleus (default paths.data.easysci_nucleus_junction_counts)")
+    parser.add_argument("--membership", default=data_paths["easysci_metacell_membership"],
+                        help="easysci: nucleus -> metacell table (default paths.data.easysci_metacell_membership)")
     parser.add_argument("--out_dir", required=True)
     arguments = parser.parse_args()
     if arguments.step in ("counts", "detect") and not (arguments.dataset and arguments.mdata):

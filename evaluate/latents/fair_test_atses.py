@@ -1,11 +1,12 @@
-"""The ATSEs of the planted-change test restricted to the junctions tuVI and TRVI see (Figure 1c inset), for one
+"""The ATSEs of the planted-change test restricted to the junctions tuVI and TRVI see (Figure 1c, open markers), for one
 dataset.
 
 tuVI and TRVI read only the junctions of their 3,000 most variable genes, so most of the 2,000 ATSEs shifted in the
-planted-change test are outside their input. This script picks the shifted ATSEs by the same rule (at least two
-junctions, reads in at least min_cells TEST cells, the most often observed first), restricted to ATSEs whose junctions
-are all inside that input, and draws random subsets of them to repeat the test. The dominant and second junction of
-each ATSE are chosen by the TRAIN population PSI, as for the main test.
+planted-change test are outside their input. This script picks the shifted ATSEs by the main test's rule (at least two
+junctions, reads in at least min_cells cells, the most often observed first), restricted to ATSEs whose junctions are
+all inside that input, and draws random subsets of them to repeat the test. Here the cells are always the TEST cells
+and the dominant and second junction of each ATSE are always chosen by the TRAIN population PSI, for both datasets.
+The main test took both from the training file for TMS and from the test file for AB (data/select_planted_atses.py).
 
 Inputs: the TEST and TRAIN MuData, tuVI / TRVI's input folder (its TEST file names their junctions) and the planted
 ATSEs of the main test. Outputs in out_dir:
@@ -14,7 +15,7 @@ ATSEs of the main test. Outputs in out_dir:
     draws/events_<DS>_draw<k>.csv, .n            random subsets of the eligible ATSEs (in eligible order)
     review_tuvi_coverage_<DS>.tsv                how many of the main test's shifted ATSEs are inside the input
     review_tuvi_cells_<DS>.tsv                   cells, junctions and cell types of tuVI / TRVI's input files
-The paper's run wrote the last two for both datasets in one file each (review_tuvi_coverage.tsv, review_tuvi_cells.tsv,
+The original run wrote the last two for both datasets in one file each (review_tuvi_coverage.tsv, review_tuvi_cells.tsv,
 the same rows), and its cells table also listed the checkpoint files found, which these tables leave out.
 
 Usage:
@@ -121,7 +122,7 @@ def coverage(arguments) -> tuple:
     atse_ids = var["event_id"].astype(str)
     atses_inside = set(atse_ids.iloc[sorted(inside)])
 
-    # One row of coverage counts (the paper's column names)
+    # One row of coverage counts (the original column names)
     row = dict(dataset=arguments.dataset,
                junctions_total=len(var),
                atses_total=atse_ids.nunique(),
@@ -152,7 +153,7 @@ def coverage(arguments) -> tuple:
 
 def write_draws(eligible_file: str, out_dir: str, dataset: str, settings):
     """Random draws of the eligible ATSEs, each kept in eligible order: draws/events_<DS>_draw<k>.csv and .n. The
-    eligible table is read back from its file (pandas' default float parsing), as the paper's draws were made, so the
+    eligible table is read back from its file (pandas' default float parsing), as the original draws were made, so the
     observed fractions are written with the same digits."""
     eligible = pd.read_csv(eligible_file)
 

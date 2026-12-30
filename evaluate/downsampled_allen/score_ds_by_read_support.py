@@ -9,6 +9,10 @@ and Pearson r with the full-depth pooled raw dPSI (junctions with >= --min_full_
 Outputs in --out_dir: ds_precision_by_read_support.tsv, ds_precision_by_read_support_by_pair.tsv and
 ds_real_calls_by_pair.tsv (real DS junctions found per pair with >= 3 and >= 10 metacells of read support).
 
+A retrained model gives scores that differ from those of the original one, most for the model with the PSI prior (238
+against 137 DS junctions with read support of at least 3 metacells), without changing the conclusions drawn from them
+(README.md of this folder).
+
 Usage:
     python evaluate/downsampled_allen/score_ds_by_read_support.py --full_depth_pairs <dir> --thinned_pairs <dir> \
         --mdata <downsampled data.h5mu> --out_dir <dir> --splicevi LABEL=DIR [LABEL=DIR ...]

@@ -10,7 +10,7 @@ from common.config import setting
 from evaluate.known_switches.switches import sd_bins, single_cell_departures
 from ledger.ledger_rows import Number, count, decimal, percent, word
 
-# The positive-control ATSEs of Figure 2a (names in the tables) -> the macros' ATSE name
+# The seven positive-control ATSEs, four of them drawn in Figure 2a (names in the tables) -> the macros' ATSE name
 SWITCHES = {
     "Nrxn1 SS4": "NrxnOne",
     "Nrxn2 SS4": "NrxnTwo",
@@ -259,7 +259,7 @@ def sd_bin_numbers(junctions: pd.DataFrame, every_atse: dict) -> list:
 
 
 def control_numbers(sources) -> list:
-    """The percentiles of the Figure 2a junctions among the varying junctions."""
+    """The percentiles of the positive-control junctions among the varying junctions."""
     controls = sources.table("known_switches.controls").set_index("event")
     percentiles = controls.loc[controls_without_agrn(), "percentile_among_varying"]
     agrn_z = controls.loc[AGRN_SITES[0], "percentile_among_varying"]

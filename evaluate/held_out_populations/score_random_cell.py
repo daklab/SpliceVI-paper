@@ -47,7 +47,7 @@ def random_cell_latents(model, train_mdata_path: str, train: dict, n_cells: int,
     train_mdata = register_mudata(model, read_model_mudata(train_mdata_path), setting("evaluation.splicevi_setup"))
     donors = np.random.default_rng(settings["null_seed"]).choice(np.flatnonzero(train["kept"]), n_cells, replace=True)
 
-    # The drawn TRAIN cells in file order, batched as in the paper's run (a cell drawn twice is repeated in place)
+    # The drawn TRAIN cells in file order, batched as in the original run (a cell drawn twice is repeated in place)
     order = np.argsort(donors, kind="stable")
     means = latent_means(model, train_mdata, donors[order], settings["decode_batch"])
     latents = np.zeros((n_cells, means.shape[1]), np.float32)
@@ -75,7 +75,7 @@ def result_rows(identity: dict, entries: dict, population_psi, table: dict, sett
                     n_junctions=n_junctions,
                     bootstrap=bootstrap)
 
-    # ATSE bootstrap (labelled "event" in the tables)
+    # ATSE bootstrap (labeled "event" in the tables)
     for name in table:
         samples = np.array([r_of_sums(sums[name][sample]) for sample in resamples])
         rows.append(row(name, "r", r_of_sums(sums[name]), samples, "event"))

@@ -6,7 +6,7 @@ planted cells, the redraw and the shift (0.1) are the main test's.
     atses   -> <out_dir>/events_<DS>_n<n>.csv, the subsets (rows in the main table's order)
     (then export_latents.py --model_kind splicevi --model_dir <SpliceVI replicate 1> --dataset <DS> --test_mdata ...
      --train_mdata ... --content_only_mdata ... --planted_atses <out_dir>/events_<DS>_n<n>.csv --n_planted_atses <n>
-     --inputs planted_d0.1 --out <out_dir>/emb/<DS>_devp_n<n>.npz, as in evaluate/latents/README.md)
+     --inputs planted_d0.1 --out <out_dir>/emb/<DS>_splicevi_n<n>.npz, as in evaluate/latents/README.md)
     score   the AUROC of planted vs other cells (out-of-fold, folds of whole animals) with its interval over animals
             and the permutation chance level, on all TEST cells, joint and splicing latent spaces, with the main
             test's values beside it -> <out_dir>/planted_fewer.tsv

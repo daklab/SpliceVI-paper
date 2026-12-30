@@ -14,7 +14,7 @@ GENE, JUNCTIONS = SLAIN1["gene"], SLAIN1["junctions"]
 GROUPS = {"MatureOligo": "mature oligodendrocytes (clusters 371-375)", "OPC": "OPCs (clusters 365-366)",
           "Astro": "astrocytes", "ExcAllCells": "excitatory neurons", "Inh": "inhibitory neurons"}
 
-# The groups whose raw PSI and reads the paper's ledger took from the first version of the group table, which holds
+# The groups whose raw PSI and reads the original ledger took from the first version of the group table, which holds
 # the same values for them as the second (macro part -> source name)
 FIRST_TABLE = {"OPC": "easysci.slain1_allen_groups_first", "ExcAllCells": "easysci.slain1_allen_groups_first"}
 

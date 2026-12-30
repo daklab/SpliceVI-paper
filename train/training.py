@@ -11,7 +11,8 @@ import os
 from common.config import load_config, run_directory
 from common.run_records import write_run_record
 
-# The training files inside a run's output folder, by the names config/settings.yaml uses (data/README.md)
+# The training files inside a run's output folder, by the names config/settings.yaml uses (data/README.md describes
+# the files)
 SPLIT_NAME = "model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17"
 DATA_FILES = {
     "tms_train": f"data/tms/train_70_30_TMS_ONLY_{SPLIT_NAME}.h5mu",
@@ -22,11 +23,8 @@ DATA_FILES = {
     "joint_allen_easysci": "data/joint_allen_easysci/joint_allen_easysci.h5mu",
     "easysci_only": "data/joint_allen_easysci/easysci_only.h5mu",
     "allen_replay_subset": "data/replay/allen_train_20k.h5mu",
-    "easysci_training_nuclei": "data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu",
+    "easysci_training_nuclei": "data/easysci/easysci_training_nuclei_metacells.h5mu",
 }
-
-# The EasySci model-ready AnnData of the training nuclei of each metacell, inside paths.data.easysci (read only)
-EASYSCI_MODEL_READY_SPLICING = "model_ready/easysci_v2_splice_model_ready_in80_1000_2026-10-24.h5ad"
 
 
 def data_file(run_id: str, name: str, population: str | None = None) -> str:
@@ -59,7 +57,7 @@ def resolve(defaults: dict, overrides: dict, what: str) -> dict:
 
 
 def seed_everything(seed: int) -> None:
-    """Seed torch, numpy, Python's random and Lightning through scvi-tools, as the paper's training scripts did."""
+    """Seed torch, numpy, Python's random and Lightning through scvi-tools, as the original training scripts did."""
     import scvi
     scvi.settings.seed = int(seed)
 

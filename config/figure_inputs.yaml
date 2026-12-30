@@ -1,13 +1,12 @@
 # The file each figure panel reads. Every group has one or more folder keys (names ending in "dir"); a relative folder
 # is inside the run's output folder (<output_root>/<run id>/, see paths.yaml), "." is the run folder itself. The other
 # values of a group are relative to that group's folder, as the figure code joins them. Absolute paths (for example
-# from an overlay that points at the files the paper was made from) are used as they are.
+# from an overlay that points at the files of the original runs) are used as they are.
 #
-# Folders follow the pipeline layout <step>/<module>/<script or table set>/. A comment names the producing script on
-# this branch, or says the producer is not on this branch yet.
+# Folders follow the pipeline layout <step>/<module>/<script or table set>/. A comment names the producing script.
 #
 # {ds} = TMS | AB, {rep} = replicate, {type} = held-out population, {model} = a model's folder in the validation folders
-# (easysci_v2.models), {run} = a DS or DE setting's folder (easysci_v2.ds_runs, de_runs).
+# (easysci.models), {run} = a DS or DE setting's folder (easysci.ds_runs, de_runs).
 
 inputs:
   thinning:                    # the AB data downsampled to EasySci depth and its scoring (Figure 3)
@@ -21,7 +20,7 @@ inputs:
     count_test_curve: evaluate/downsampled_allen/count_test/curve.tsv          # precision_curves.py count_test
     leafcutter_curve: evaluate/downsampled_allen/curves/fig3e_leafcutter_curve.tsv   # precision_curves.py leafcutter
     de_fold_changes: evaluate/downsampled_allen/paper_tables/de_fold_change_scores.tsv   # score_de_fold_changes.py
-    ds_runs:                     # label shown in the figure -> scored run name in the tables; the first is the paper's setting
+    ds_runs:                     # label shown in the figure -> scored run name in the tables; the first is the main setting
       "SpliceVI, ≥ 3 metacells with reads": baseline_sample_obs3
       "SpliceVI, all junctions": baseline_sample
     example:                     # Figure 3f: one junction full-depth LeafCutter finds, downsampled LeafCutter misses, SpliceVI finds
@@ -33,7 +32,7 @@ inputs:
       ds_run: evaluate/splicevi_de_ds/downsampled_allen/zinb_mean_and_posterior_sample   # the DS run whose PSI the bars show
     ds_by_support_run: baseline_sample             # the precision-by-read-support panel
     ds_full_depth_run: null                        # no full-depth SpliceVI line in 3d
-  fig1:                        # Figure 1: the latent tests and per-type kNN (evaluate/latents/)
+  fig1:                        # Figure 1: the latent tests (evaluate/latents/; Figure 1g's per-type kNN is under fig2)
     dir: evaluate/latents/tables                   # score_latents.py
     knn: knn.tsv
     knn_folds: knn_folds.tsv
@@ -43,11 +42,6 @@ inputs:
     knn_folds_leafletfa_live: knn_folds_leafletfa_live.tsv
     planted_leafletfa_live: planted_leafletfa_live.tsv
     planted_per_mouse_leafletfa_live: planted_per_mouse_leafletfa_live.tsv
-    c_real_AB: ../emb/inputs/AB_TEST_real.npz      # a retired panel's inputs (export_latents.py --model_kind counts)
-    c_contentonly_AB: ../emb/inputs/AB_TEST_contentonly.npz
-    c_popavg_AB: ../emb/inputs/AB_TEST_popavg.npz
-    c_obs_AB: ../emb/inputs/AB_TEST_obs.npz
-    c_var_AB: ../emb/inputs/AB_var.tsv
     replicates:                  # panels c, d and e: mean and range over each model's replicates
       planted: planted_replicates.tsv
       knn: knn_replicates.tsv
@@ -65,7 +59,7 @@ inputs:
     dir: evaluate/known_switches/every_atse        # score_every_atse.py score
     per_junction: per_junction.tsv.gz
     controls: controls.tsv
-  fig2:                        # Figure 2 and its supplementary figures
+  fig2:                        # Figure 2 and its supplementary figures, and Figure 1g's per-type kNN
     dir: .
     within_partialqc: evaluate/within_type/{ds}_rep1_within_type_controls_ridge_partialqc.tsv   # score_within_type.py
     loco: evaluate/held_out_populations/rep1/loco_{type}.tsv                    # score_held_out.py, seed 1
@@ -96,8 +90,8 @@ inputs:
     dir: evaluate/splicing_coverage/tables         # coverage_tables.py
     counts_TMS_TEST: counts_TMS_TEST.tsv.gz
     counts_AB_TEST: counts_AB_TEST.tsv.gz
-    easysci_v2_nucleus: panel_a_easysci_v2_nucleus.tsv.gz
-    easysci_v2_metacell: panel_a_easysci_v2_metacell.tsv.gz
+    easysci_nucleus: panel_a_easysci_v2_nucleus.tsv.gz
+    easysci_metacell: panel_a_easysci_v2_metacell.tsv.gz
     reads_hist: panel_b_hist.tsv
     reads_summary: panel_b.tsv
     meff_per_event: panel_c.tsv
@@ -116,7 +110,7 @@ inputs:
     dir: evaluate/latents/umap                     # presence_content_umaps.py
     coords: umap_coords.tsv.gz
     meta: umap_meta.json
-  easysci_v2:                  # Figure 4 and the EasySci supplementary figures (evaluate/easysci/)
+  easysci:                  # Figure 4 and the EasySci supplementary figures (evaluate/easysci/)
     dir: evaluate/easysci
     de_heldout: "validation/de/{model}/{run}/de_validation.tsv"    # validate_de_genes.py
     ds_heldout: "validation/ds/{model}/{run}/ds_validation.tsv"    # validate_ds_junctions.py
@@ -127,7 +121,7 @@ inputs:
     de_runs: {decoder: decoder_and_posterior_mean, zinb_expected: zinb_expected,
               zinb_posterior_mean: zinb_mean_and_posterior_sample, zinb_posterior_sample: zinb_posterior_sample}
     main_model: transfer_finetuned_decoders    # the model of Figure 4 and the supplementary figures
-    raw_reads: unseen          # Figure 4c and S_easysci_data f: raw dPSI from the unseen nuclei (or the training nuclei)
+    raw_reads: unseen          # Figure 4c, S_easysci_data f-g: raw dPSI from the unseen nuclei (or the training nuclei)
     min_raw_reads: 5           # ATSE reads per cell type needed for a raw dPSI
     joint_umap: umap/easysci_umap.tsv.gz       # easysci_umap.py
     ds_heldout_support3: "validation/ds/{model}/{run}_support3/ds_validation.tsv"   # read-supported DS junctions
@@ -156,11 +150,10 @@ inputs:
     group_ds_confirmed: ../figure4_confirmed/unseen_confirmed/transfer_group_confirmed.tsv   # figure4_confirmed.py
     group_ds: transfer_group_ds.tsv                # transfer_by_pair_group.py
   figS_kappa:                  # S_kappa: a and c from evaluate/psi_prior/figure_tables.py, b from the downsampled AB scoring
-    source_dir: evaluate/psi_prior                 # null_splits.py, positive_control.py, between_type_differences.py
     dir: evaluate/psi_prior/figure                 # figure_tables.py
     null_calls: a_null_calls.tsv
     positive_control: a_positive_control.tsv
     shrinkage: c_shrinkage.tsv
-    in80_dir: evaluate/downsampled_allen
-    in80_equal_precision: paper_tables/ds_equal_precision.tsv
-    in80_by_read_support: paper_tables/ds_precision_by_read_support.tsv
+    downsampled_dir: evaluate/downsampled_allen
+    downsampled_equal_precision: paper_tables/ds_equal_precision.tsv
+    downsampled_by_read_support: paper_tables/ds_precision_by_read_support.tsv

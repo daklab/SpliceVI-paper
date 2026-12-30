@@ -76,7 +76,7 @@
   step: evaluate
   needs:
   - build_easysci_all_nuclei
-  command: python evaluate/splicing_coverage/observed_atses.py easysci --mdata {run}/data/easysci/easysci_v2_mdata_1000_2026-10-24.h5mu
+  command: python evaluate/splicing_coverage/observed_atses.py easysci --mdata {run}/data/easysci/easysci_all_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/splicing_coverage/tables
   cpus: 2
   memory_gb: 48

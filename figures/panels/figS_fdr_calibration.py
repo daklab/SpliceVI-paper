@@ -16,10 +16,10 @@ import pandas as pd
 
 from figures.style import axes_in, color, reference_line, resolve_color
 
-# Panel a's lines: (data, column, label, style key, line style)
-LINES = [("downsampled AB", "false_B", "Downsampled AB, validated by full-depth reads", "splicevi", "-"),
-         ("downsampled AB", "false_A", "Downsampled AB, DS by full-depth LeafCutter", "splicevi", (0, (3, 1.5))),
-         ("EasySci", "false_B", "EasySci, validated by unseen nuclei", "transfer_finetuned_decoders", ":")]
+# Panel a's lines: (data, column, label, line style)
+LINES = [("downsampled AB", "false_B", "Downsampled AB, validated by full-depth reads", "-"),
+         ("downsampled AB", "false_A", "Downsampled AB, DS by full-depth LeafCutter", (0, (3, 1.5))),
+         ("EasySci", "false_B", "EasySci, validated by unseen nuclei", ":")]
 
 
 def _t(cfg, key):
@@ -44,7 +44,7 @@ def panel_a(cfg, fig):
     ax = axes_in(fig, (10, 9, 2, 3))
 
     # One line per data set and reference
-    for data, column, label, _, line_style in LINES:
+    for data, column, label, line_style in LINES:
         s = d[d.data == data].sort_values("support_min")
         if column in s and s[column].notna().any():
             ax.plot(s.support_min, s[column], color=_line_color(cfg, data, column), ls=line_style, lw=1.1,

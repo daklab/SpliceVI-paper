@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the paper's pipeline, or some of its run groups: a thin wrapper around pipeline/run_paper.py.
+# Runs the reproduction pipeline, or some of its run groups: a thin wrapper around pipeline/run_paper.py.
 #
 # Usage (from the repository root):
 #   bash run_paper.sh --list                                   # the run groups

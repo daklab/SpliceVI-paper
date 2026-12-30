@@ -1,7 +1,9 @@
 # Jobs of the train step, used instead of link_saved_models with run_paper.py --models train. Each job writes its model
 # where the evaluation jobs read it (config/saved_models.yaml) and lists it under provides. The TMS scVI models of
-# Figure 1 are the seeded TMS scVI replicates here (the paper's were trained without a seed, train/README.md). The tuVI,
-# TRVI and scQuint checkpoints are linked from the saved models until their training scripts are added.
+# Figure 1 are the seeded TMS scVI replicates here (the original ones were trained without a seed, train/README.md).
+# GPU types: each python_gpu job requests the GPU its original run used (sacct): NVIDIA L40S for the model on
+# downsampled AB data and both transfer models, b6k (RTX PRO 6000 Blackwell) for the others. GPU training is not
+# bit-repeatable across GPU types.
 
 - name: train_splicevi__{group}__{replicate}
   step: train
@@ -95,7 +97,13 @@
     easysci_only: 40
   time: '8:00:00'
   gpu: true
-  gpu_type: b6k
+  gpu_type:
+    by: group
+    downsampled_allen: l40s
+    downsampled_allen_psi_prior: b6k
+    downsampled_allen_full_depth: b6k
+    joint_allen_easysci: b6k
+    easysci_only: b6k
   environments:
   - python_gpu
 - name: train_transfer_finetuned_decoders
@@ -110,7 +118,7 @@
   memory_gb: 60
   time: '10:00:00'
   gpu: true
-  gpu_type: b6k
+  gpu_type: l40s
   environments:
   - python_gpu
 - name: train_transfer_finetuned_encoders
@@ -125,7 +133,7 @@
   memory_gb: 64
   time: '4:00:00'
   gpu: true
-  gpu_type: b6k
+  gpu_type: l40s
   environments:
   - python_gpu
 - name: train_scvi__{atlas}__{replicate}
@@ -165,19 +173,105 @@
   memory_gb: 1
   time: 0:05:00
   environments: []
-- name: link_baseline_checkpoints
+# The Figure 1 comparison methods: one training job per model. With --models saved, link_saved_models provides the
+# same keys (config/saved_models.yaml).
+#
+# Resources: the original jobs' sacct peaks + 25% (MaxRSS: tuVI 9.0 / 8.7 GB, TRVI 10.5 / 10.2 GB, TRVI resumed
+# 10.5 / 10.3 GB, scQuint 2.4 / 6.2 GB for TMS / AB; LeafletFA peak RSS 9.2 / 21.3 GB in the fits' run records). Times:
+# the original run times with margin (tuVI 42 / 39 min; TRVI first runs and the TMS resumed run stopped at their time
+# limits of 2 h and 1 h 18 min after the epochs of trvi.stop_after_epochs, about 49 s per epoch; AB resumed 57 min;
+# scQuint 1 h 48 min / 2 h 40 min; LeafletFA fits 13 / 38 min on b6k). GPU types: the original tuVI and TRVI jobs ran on
+# NVIDIA L40S GPUs, whose environment (PyTorch 2.5.1) has no kernels for the b6k GPUs; the LeafletFA fits ran on b6k.
+# The scQuint CPU types are training.splicing_baselines.scquint.cpu.
+
+- name: train_tuvi__{dataset}
   step: train
+  for:
+    dataset: [TMS, AB]
+  needs:
+  - make_tuvi_trvi_inputs__{dataset}
   provides:
-  - scquint
-  - trvi/AB
-  - trvi/TMS
-  - tuvi/AB
-  - tuvi/TMS
-  command: mkdir -p {run}/train && ln -sfn {paths.saved_models}/scquint {run}/train/scquint && mkdir -p {run}/train/trvi &&
-    ln -sfn {paths.saved_models}/trvi_AB {run}/train/trvi/AB && mkdir -p {run}/train/trvi && ln -sfn {paths.saved_models}/trvi_TMS
-    {run}/train/trvi/TMS && mkdir -p {run}/train/tuvi && ln -sfn {paths.saved_models}/tuvi_AB {run}/train/tuvi/AB && mkdir
-    -p {run}/train/tuvi && ln -sfn {paths.saved_models}/tuvi_TMS {run}/train/tuvi/TMS
-  cpus: 1
-  memory_gb: 1
-  time: 0:05:00
+  - tuvi/{dataset}
+  command: PYTHONNOUSERSITE=1 {paths.interpreters.tuvi_trvi_python} -u train/train_tuvi_trvi.py --model tuvi --dataset {dataset}
+    --run_id {run_id}
+  cpus: 4
+  memory_gb: 12
+  time: '1:15:00'
+  gpu: true
+  gpu_type: l40s
   environments: []
+- name: train_trvi_first_run__{dataset}
+  step: train
+  for:
+    dataset: [TMS, AB]
+  needs:
+  - make_tuvi_trvi_inputs__{dataset}
+  provides:
+  - trvi_first_run/{dataset}
+  command: PYTHONNOUSERSITE=1 {paths.interpreters.tuvi_trvi_python} -u train/train_tuvi_trvi.py --model trvi --dataset {dataset}
+    --run_id {run_id}
+  cpus: 4
+  memory_gb: 14
+  time: '2:45:00'
+  gpu: true
+  gpu_type: l40s
+  environments: []
+- name: train_trvi__{dataset}
+  step: train
+  for:
+    dataset: [TMS, AB]
+  needs:
+  - make_tuvi_trvi_inputs__{dataset}
+  - train_trvi_first_run__{dataset}
+  provides:
+  - trvi/{dataset}
+  command: PYTHONNOUSERSITE=1 {paths.interpreters.tuvi_trvi_python} -u train/train_tuvi_trvi.py --model trvi --resume
+    --dataset {dataset} --run_id {run_id}
+  cpus: 4
+  memory_gb: 14
+  time: '1:45:00'
+  gpu: true
+  gpu_type: l40s
+  environments: []
+- name: train_scquint__{dataset}
+  step: train
+  for:
+    dataset: [TMS, AB]
+  needs:
+  - export_counts__{dataset}
+  provides:
+  - scquint/{dataset}
+  command: python train/train_scquint.py train --dataset {dataset} --run_id {run_id}
+  cpus: 16                                   # training.splicing_baselines.scquint.cpus
+  memory_gb:
+    by: dataset
+    TMS: 4
+    AB: 8
+  time: '4:00:00'
+  cpu: '{setting:training.splicing_baselines.scquint.cpu.{dataset}}'
+  environments:
+  - python
+- name: train_leafletfa__{dataset}__{seed}
+  step: train
+  for:
+    dataset: [TMS, AB]
+    seed: ['0', '1', '2']
+  needs:
+  - build_tms
+  - build_allen
+  provides:
+  - leafletfa/{dataset}/{seed}
+  command: python train/train_leafletfa.py --dataset {dataset} --seed {seed} --run_id {run_id}
+  cpus: 8                                    # training.splicing_baselines.leafletfa.fit.threads
+  memory_gb:
+    by: dataset
+    TMS: 12
+    AB: 27
+  time:
+    by: dataset
+    TMS: '0:45:00'
+    AB: '1:30:00'
+  gpu: true
+  gpu_type: b6k                              # training.splicing_baselines.leafletfa.fit.gpu
+  environments:
+  - python

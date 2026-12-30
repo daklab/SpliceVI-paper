@@ -7,7 +7,9 @@ For each cell-type pair and FDR level, SpliceVI's DE genes are compared with DES
 genes that SpliceVI finds) and with the raw counts directly. Genes enter validation with >= --min_reads counts summed
 over the animals in each cell type. Reported for SpliceVI's DE genes and for a depth-matched baseline of genes it did
 not find: sign agreement with the pooled raw log2 fold change, agreement across animals (a tie counts as disagreement),
-and Pearson r with the pooled and the mean per-animal log2 fold change.
+and Pearson r with the pooled and the mean per-animal log2 fold change. Both the DE genes at the FDR cutoff (ties kept
+in table order) and the baseline draws follow the row order of the DE tables, so DE tables with tied genes in another
+order give slightly different results (evaluate/splicevi_de_ds/README.md).
 
 Output: <out_dir>/de_validation.tsv (one row per pair and FDR level).
 
@@ -35,7 +37,7 @@ TAG = "VALIDATE DE"
 # Means over genes without counts are NaN by design: numpy's warnings about them are not shown
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 DEFAULTS = setting("evaluation.easysci_validation")
-DE_GENES_PREFIX = "calls"   # column prefix of SpliceVI's DE genes in de_validation.tsv (the paper's name)
+DE_GENES_PREFIX = "calls"   # column prefix of SpliceVI's DE genes in de_validation.tsv (the original name)
 
 
 def pair_data(de: pd.DataFrame, pair_dir: str, type_a: str, type_b: str, arguments):
@@ -95,7 +97,7 @@ def validate_level(pair, label, level, de, mouse_difference, deseq2, rng) -> dic
     row["recovered"] = row["n_confirmed"] / len(deseq2_found) if deseq2_found else np.nan
 
     # The checks against the raw counts, for SpliceVI's DE genes and for the baseline (output prefixes kept as in the
-    # paper's tables)
+    # original tables)
     baseline = depth_matched_baseline(found, pool, rng)
     for group, genes in ((DE_GENES_PREFIX, found), ("baseline", baseline)):
         row.update({f"{group}_{name}": value for name, value in check_genes(genes, mouse_difference).items()})

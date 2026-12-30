@@ -7,7 +7,7 @@ types (the comparator of Figure 2c for that type and seed), and the null (each h
 a random training cell). Columns: the four held-out types, in the order of Figure 2c (smallest to largest mean gain).
 Each point is one junction with >= 20 test reads in the type: x = observed PSI of the type's pooled test reads minus the
 type's PSI in the training cells (p_bar), y = predicted PSI minus p_bar, so r in each panel is the r of Figure 2c.
-Labelled: the junctions where SpliceVI's absolute error is smaller than the best pseudobulk's by the largest margin (one
+Labeled: the junctions where SpliceVI's absolute error is smaller than the best pseudobulk's by the largest margin (one
 per gene, top LABEL_N), marked in all three rows.
 
 Inputs: inputs.fig2 (loco_null_scores, loco_null_per_junction). Panel functions draw only; make_figures.py saves the
@@ -31,7 +31,7 @@ LABEL_N = 4
 # The key writes numbers below 10 as words
 NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 LIM = 0.85                 # the pseudobulk outliers reach 0.8
-# Labelled junctions: observed PSI at least this far from p_bar (a real departure of the type)
+# Labeled junctions: observed PSI at least this far from p_bar (a real departure of the type)
 MIN_DEPARTURE = 0.2
 # TMS SKELETAL MUSCLE CELL are satellite cells (as in the Diaphragm column title)
 STAND_IN_LABELS = {("Limb_Muscle", "SKELETAL MUSCLE CELL"): "Limb muscle\nsatellite cells"}
@@ -63,7 +63,7 @@ def _order(cfg):
 
 
 def _top(P):
-    """The labelled junctions: the largest gain in absolute error over the best pseudobulk, one per gene."""
+    """The labeled junctions: the largest gain in absolute error over the best pseudobulk, one per gene."""
     g = (P.truth - P.best_comparator).abs() - (P.truth - P.loco_decoder).abs()
     Q = P.assign(gain=g)
     Q = Q[(Q.truth - Q.pbar).abs() >= MIN_DEPARTURE]
@@ -71,7 +71,7 @@ def _top(P):
 
 
 def _spread(ys, gap=0.14):
-    """Label heights: the points' y, pushed apart so neighbouring labels are >= gap apart (in data coordinates)."""
+    """Label heights: the points' y, pushed apart so neighboring labels are >= gap apart (in data coordinates)."""
     o = np.argsort(ys)
     out = np.array(ys, float)
     for i in range(1, len(o)):
@@ -92,7 +92,7 @@ def _best_name(s):
 
 
 def _label_genes(cfg, ax, tx, ty, top_):
-    """The gene names of the labelled junctions, beside their points (the top row only)."""
+    """The gene names of the labeled junctions, beside their points (the top row only)."""
     sm, ink = cfg["style"]["font"]["small_pt"], resolve_color(cfg, "ink")
     for xi, yi, yl, gname in zip(tx, ty, _spread(ty.values), top_.gene):
         # To the right of the point unless it is near the right edge
@@ -105,11 +105,11 @@ def _label_genes(cfg, ax, tx, ty, top_):
 
 
 def _cell_scatter(cfg, ax, P, x, top_, col, colr, k):
-    """One cell of the grid: predicted against observed departure from p_bar, the labelled junctions circled."""
+    """One cell of the grid: predicted against observed departure from p_bar, the labeled junctions circled."""
     ink, light = resolve_color(cfg, "ink"), resolve_color(cfg, "light_gray")
     y = P[col] - P.pbar
 
-    # Reference lines, the junctions, the labelled junctions
+    # Reference lines, the junctions, the labeled junctions
     ax.axhline(0, color=light, lw=0.4, zorder=0)
     ax.axvline(0, color=light, lw=0.4, zorder=0)
     ax.plot([-LIM, LIM], [-LIM, LIM], color=light, lw=0.5, ls="--", zorder=0)
@@ -193,7 +193,7 @@ def panel_a(cfg, fig):
 
 
 def _source(cfg):
-    """Source data: the scores, the labelled junctions and the per-junction tables of every seed."""
+    """Source data: the scores, the labeled junctions and the per-junction tables of every seed."""
     S = _scores(cfg)
     P = pd.concat([_pj(cfg, k, s) for k in KEYS for s in SEEDS])
     L = pd.concat([_top(_pj(cfg, k)).assign(key=k) for k in KEYS])

@@ -200,9 +200,9 @@ EVENTS_C = EVENTS + [("Grin1 exon 5", r"$\mathsf{Grin1}$ exon 5"),
                      ("Agrn z site", r"$\mathsf{Agrn}$ z site"),
                      ("Agrn y site", r"$\mathsf{Agrn}$ y site")]
 
-# Colours by the junction's part in the ATSE (<= 5 series colours per panel): teal = the scored junction, indigo = the
+# Colors by the junction's part in the ATSE (<= 5 series colors per panel): teal = the scored junction, indigo = the
 # other junction of the scored exon, ochre = the competing path (the skipping junction, for Gria2 the two junctions of
-# the flop exon), gray = other junctions of the ATSE. A second junction of the same colour gets the next marker.
+# the flop exon), gray = other junctions of the ATSE. A second junction of the same color gets the next marker.
 ROLE_COLOR = {"scored inclusion": "splicevi", "other inclusion": "indigo", "skipping": "ochre", "other": "gray"}
 ROLE_LABEL = {"scored inclusion": "scored", "other inclusion": "other side", "skipping": "skipping"}
 MARKERS = ["o", "s", "^", "v", "D"]
@@ -219,7 +219,7 @@ ROLE_ORDER = ["scored inclusion", "other inclusion", "skipping", "other"]
 
 
 def _junction_styles(cfg, R):
-    """Per junction of one ATSE (rows of the all-junction r table without 'all'): label, colour and marker, in
+    """Per junction of one ATSE (rows of the all-junction r table without 'all'): label, color and marker, in
     plotting and listing order."""
     out, used, k_other = [], {}, 0
 
@@ -237,7 +237,7 @@ def _junction_styles(cfg, R):
             else:
                 lab = ROLE_LABEL[u._r]
 
-        # The role's colour and the next free marker of that colour
+        # The role's color and the next free marker of that color
         key = ROLE_COLOR[u._r]
         c = method_style(cfg, key)["color"] if key == "splicevi" else resolve_color(cfg, key)
         m = MARKERS[used.get(key, 0)]

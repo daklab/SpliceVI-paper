@@ -29,7 +29,7 @@ def _shown(dataset):
 
 
 def _plain_log(axis, every=1):
-    """Decade ticks of a log axis as plain numbers (1, 10, 1,000): a 10^k label's exponent would print below the 6 pt
+    """Decade ticks of a log axis as plain numbers (1, 10, 1,000): a 10^k label's exponent would print below the 5 pt
     floor. every=2 labels every other decade (ticks stay on all), where wide numbers would touch."""
     def fmt(v, _):
         """The tick label of value v."""
@@ -94,7 +94,7 @@ def _rho(cfg, estimate):
 
 def _1a_groups(cfg):
     """Panel a's groups: (name, ATSEs observed per cell, animal of each cell, `data:` style key)."""
-    nuclei, metacells = _read(_inp(cfg, "easysci_v2_nucleus")), _read(_inp(cfg, "easysci_v2_metacell"))
+    nuclei, metacells = _read(_inp(cfg, "easysci_nucleus")), _read(_inp(cfg, "easysci_metacell"))
     return [("TMS cells",
              _read(_inp(cfg, "counts_TMS_TEST")).events_ruleA_junction_sum.values,
              _mice(cfg, "TMS"),
@@ -122,7 +122,7 @@ S1A_LABELS = {"EasySci nuclei": (0.5, 1.4, "left", "EasySci\nnuclei"),
 
 def panel_a(cfg, fig):
     """ATSEs observed per cell (ATSE total >= 1 read), TMS and AB TEST cells, EasySci nuclei and metacells for scale.
-    ECDF over cells, dot = median. Input: inputs.figS_molecules.counts_*_TEST, easysci_v2_*."""
+    ECDF over cells, dot = median. Input: inputs.figS_molecules.counts_*_TEST, easysci_*."""
     small = cfg["style"]["font"]["small_pt"]
     ax = axes_in(fig, PAD)
 

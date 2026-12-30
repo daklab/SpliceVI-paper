@@ -23,26 +23,6 @@ def test_file_md5_matches_hashlib(tmp_path):
     assert files.file_md5(str(path)) == hashlib.md5(b"splicing" * 100_000).hexdigest()
 
 
-def test_source_fingerprint_forms(tmp_path):
-    """The ledger fingerprint: plain md5, the short form for large files, and the <pair> concatenation."""
-    small = tmp_path / "small.tsv"
-    small.write_bytes(b"x\t1\n")
-    assert files.source_fingerprint(str(small)) == files.file_md5(str(small))
-
-    large = tmp_path / "large.h5mu"                  # sparse file just over 1 GB
-    with open(large, "wb") as handle:
-        handle.truncate(files.LARGE_FILE_BYTES + 1)
-    head = hashlib.md5(b"\0" * files.LARGE_FILE_HEAD_BYTES).hexdigest()
-    assert files.source_fingerprint(str(large)) == f"size:{files.LARGE_FILE_BYTES + 1}:md5first64MB:{head}"
-    # With a stored plain md5, the plain md5 is computed
-    assert files.source_fingerprint(str(large), stored="0" * 32) == files.file_md5(str(large))
-
-    for name, content in (("results_a__vs__b.tsv", b"1"), ("results_a__vs__c.tsv", b"2")):
-        (tmp_path / name).write_bytes(content)
-    assert files.source_fingerprint(str(tmp_path / "results_<pair>.tsv")) == "concat:" + hashlib.md5(b"12").hexdigest()
-    assert files.source_fingerprint(str(tmp_path / "missing.tsv")) is None
-
-
 def test_significant_at_fdr_with_ties_keeps_table_order():
     """At the FDR cutoff, tied features are kept in table order."""
     # At FDR 0.04 three features are kept (two 1.0s and one 0.9), and the first 0.9 in the table is the one kept
@@ -156,7 +136,7 @@ def test_load_config_layout_and_local_paths(tmp_path):
 
 
 def test_repository_config_loads():
-    """The repository's config files load, and every method's colour is in the palette."""
+    """The repository's config files load, and every method's color is in the palette."""
     from common.config import load_config
     loaded = load_config()
     assert loaded["methods"]["splicevi"]["color"] in loaded["palette"]

@@ -3,17 +3,20 @@
 #
 # Paired design ~ mouse + cell_type (each animal gives one sample of each cell type). The contrast is the first cell
 # type of the folder name against the second, so log2FoldChange = log2(A / B). Genes are kept when they have at least
-# <min_counts> counts in at least <min_samples> samples (the paper: 10 and 3, config/settings.yaml,
-# evaluation.pseudobulk.deseq2), with independentFiltering = FALSE.
+# <min_counts> counts in at least <min_samples> samples (the pipeline passes evaluation.pseudobulk.deseq2 of
+# config/settings.yaml), with independentFiltering = FALSE.
 # Writes <pair>/deseq2.tsv.gz and <pairs_dir>/deseq2_celltype_summary.tsv.
+# The results depend on the node's operating system: Ubuntu 24.04 and 22.04 give log2 fold changes that differ by up to
+# 0.02, which can move a few genes per pair across the significance cutoff (README.md of this folder).
 #
-# Usage: Rscript evaluate/pseudobulk/run_deseq2.R <pairs_dir> [<min_counts> <min_samples>]
+# Usage: Rscript evaluate/pseudobulk/run_deseq2.R <pairs_dir> <min_counts> <min_samples>
 #        (in the R environment of paths.environments.r_deseq2)
 suppressMessages({ library(DESeq2) })
 arguments <- commandArgs(trailingOnly = TRUE)
+if (length(arguments) != 3) stop("usage: run_deseq2.R <pairs_dir> <min_counts> <min_samples>")
 pairs_dir <- arguments[1]
-min_counts <- if (length(arguments) >= 2) as.numeric(arguments[2]) else 10
-min_samples <- if (length(arguments) >= 3) as.numeric(arguments[3]) else 3
+min_counts <- as.numeric(arguments[2])
+min_samples <- as.numeric(arguments[3])
 summary_rows <- list()
 
 for (pair_dir in list.dirs(pairs_dir, recursive = FALSE)) {

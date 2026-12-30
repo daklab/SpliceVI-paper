@@ -5,8 +5,8 @@ supplementary figure and its numbers), over the three AB replicates.
     decode   one replicate: every junction decoded with its ATSE fold hidden from the encoder (as score_switches.py),
              kept where the cell has reads on the junction's ATSE, as ATSE reads x decoded PSI, and summed per
              sample = (cell group, animal), with the junction reads, ATSE reads and observing cells per sample
-             -> units_{W,K,N,C}_rep<rep>.npz, units_rep<rep>.txt (the paper's file names). Replicate 1 also writes
-             units_data.npz (samples, junctions, TRAIN population PSI, folds, TEST reads)
+             -> group_sums_{W,K,N,C}_rep<rep>.npz, samples_rep<rep>.txt. Replicate 1 also writes
+             samples_data.npz (samples, junctions, TRAIN population PSI, folds, TEST reads)
     score    every replicate: in each random half of the TEST animals, cell groups with at least min_cells_per_half
              observing cells in both halves. Imputed = read-weighted mean decoded PSI over half A, raw = read-pooled
              PSI of half A (the split-half ceiling), observed = read-pooled PSI of half B. Per junction, r across the
@@ -15,7 +15,7 @@ supplementary figure and its numbers), over the three AB replicates.
              min_valid_ceiling). A junction varies when the median over splits of the SD of observed PSI across
              groups is at least min_sd_observed. Pooled: r over all qualifying junction x group points of the
              departures from the TRAIN population PSI, per split. ATSE level: one junction per ATSE, the one with the
-             most TEST reads. The Figure 2a junctions are compared with score_switches.py's results.
+             most TEST reads. The positive-control junctions are compared with score_switches.py's results.
              -> per_junction.tsv.gz, summary.tsv, controls.tsv, pooled_per_split.tsv
 
 Inputs: the AB replicates, the AB TEST and TRAIN MuData, and for score the s111_subclass_rep<rep>.tsv tables of
@@ -57,7 +57,7 @@ def train_population_psi(train_mdata: str, n_junctions: int, chunk: int):
             group = handle["mod"]["splicing"]["layers"][layer]
             assert tuple(group.attrs["shape"])[1] == n_junctions
 
-            # Column sums, adding the stored values chunk by chunk (the paper's summation order)
+            # Column sums, adding the stored values chunk by chunk (the original summation order)
             total = np.zeros(n_junctions)
             n_values = group["data"].shape[0]
             for start in range(0, n_values, chunk):
@@ -98,12 +98,12 @@ def sample_matrix(mdata) -> tuple:
     return sample_names, to_sample
 
 
-def write_units_data(arguments, splicing, sample_names, fold_of_junction, atse_reads, settings) -> None:
-    """units_data.npz (replicate 1 only): samples, junctions, TRAIN population PSI, folds and TEST reads."""
+def write_samples_data(arguments, splicing, sample_names, fold_of_junction, atse_reads, settings) -> None:
+    """samples_data.npz (replicate 1 only): samples, junctions, TRAIN population PSI, folds and TEST reads."""
     population_psi, train_atse_reads = train_population_psi(arguments.train_mdata, splicing.n_vars,
                                                             settings["every_atse"]["train_read_chunk"])
-    np.savez_compressed(f"{arguments.out_dir}/units_data.npz",
-                        units=np.array(sample_names, dtype=str),
+    np.savez_compressed(f"{arguments.out_dir}/samples_data.npz",
+                        samples=np.array(sample_names, dtype=str),
                         junction_id=splicing.var.index.astype(str).values,
                         event_id=splicing.var["event_id"].astype(str).values,
                         pbar=population_psi,
@@ -136,15 +136,15 @@ def decode(arguments, settings) -> None:
     # Sums per sample (cell group, animal)
     sample_names, to_sample = sample_matrix(mdata)
     replicate = arguments.replicate
-    sp.save_npz(f"{arguments.out_dir}/units_W_rep{replicate}.npz", (to_sample @ weighted).tocsr())
+    sp.save_npz(f"{arguments.out_dir}/group_sums_W_rep{replicate}.npz", (to_sample @ weighted).tocsr())
     for name, matrix in (("K", junction_reads), ("N", atse_reads), ("C", observing)):
-        sp.save_npz(f"{arguments.out_dir}/units_{name}_rep{replicate}.npz", (to_sample @ matrix).tocsr())
+        sp.save_npz(f"{arguments.out_dir}/group_sums_{name}_rep{replicate}.npz", (to_sample @ matrix).tocsr())
 
     # The data shared by every replicate, written once
     if replicate == 1:
-        write_units_data(arguments, splicing, sample_names, fold_of_junction, atse_reads, settings)
+        write_samples_data(arguments, splicing, sample_names, fold_of_junction, atse_reads, settings)
 
-    pd.Series(np.array(sample_names, dtype=str)).to_csv(f"{arguments.out_dir}/units_rep{replicate}.txt", index=False,
+    pd.Series(np.array(sample_names, dtype=str)).to_csv(f"{arguments.out_dir}/samples_rep{replicate}.txt", index=False,
                                                       header=False)
     log(TAG, f"replicate {replicate} done")
 
@@ -180,17 +180,17 @@ def read_sample_sums(out_dir: str):
     """The sample tables of every replicate: the decoded sums per replicate, and the data sums (checked equal between
     the replicates)."""
     replicates = sorted(int(name.split("rep")[1].split(".")[0]) for name in os.listdir(out_dir)
-                        if name.startswith("units_W_rep"))
+                        if name.startswith("group_sums_W_rep"))
 
     # The data sums (reads, ATSE reads, observing cells) must be the same in every replicate
-    data = {name: sp.load_npz(f"{out_dir}/units_{name}_rep1.npz") for name in ("K", "N", "C")}
+    data = {name: sp.load_npz(f"{out_dir}/group_sums_{name}_rep1.npz") for name in ("K", "N", "C")}
     for replicate in replicates:
-        assert open(f"{out_dir}/units_rep{replicate}.txt").read() == open(f"{out_dir}/units_rep1.txt").read()
+        assert open(f"{out_dir}/samples_rep{replicate}.txt").read() == open(f"{out_dir}/samples_rep1.txt").read()
         for name, matrix in data.items():
-            assert abs(sp.load_npz(f"{out_dir}/units_{name}_rep{replicate}.npz") - matrix).max() == 0, (replicate, name)
+            assert abs(sp.load_npz(f"{out_dir}/group_sums_{name}_rep{replicate}.npz") - matrix).max() == 0, (replicate, name)
 
     # The decoded sums of each replicate
-    weighted = {replicate: sp.load_npz(f"{out_dir}/units_W_rep{replicate}.npz") for replicate in replicates}
+    weighted = {replicate: sp.load_npz(f"{out_dir}/group_sums_W_rep{replicate}.npz") for replicate in replicates}
     return replicates, data, weighted
 
 
@@ -231,18 +231,18 @@ def pooled_departures(replicate: int, split: int, imputed, observed, raw, popula
                 r_departure_raw=float(np.corrcoef(x_raw, y)[0, 1]))
 
 
-def split_correlations(units_data, replicates, data, weighted, settings) -> tuple:
+def split_correlations(samples_data, replicates, data, weighted, settings) -> tuple:
     """Per split: r per junction (imputed per replicate, raw half A), the SD of observed PSI and the qualifying
     groups. Also the pooled departure correlations."""
     min_cells, min_groups = settings["min_cells_per_half"], settings["min_groups"]
-    samples, population_psi = units_data["units"], units_data["pbar"]
+    samples, population_psi = samples_data["samples"], samples_data["pbar"]
 
     # The samples' groups and animals, and the random halves of the animals
     sample_animal, groups, group_of_sample = sample_groups(samples)
     halves = donor_halves(sample_animal, settings)
 
     # The result arrays: per replicate x split x junction (imputed), per split x junction (the rest)
-    n_splits, n_junctions = len(halves), len(units_data["junction_id"])
+    n_splits, n_junctions = len(halves), len(samples_data["junction_id"])
     imputed_r = np.full((len(replicates), n_splits, n_junctions), np.nan)
     raw_r, sd_observed = np.full((n_splits, n_junctions), np.nan), np.full((n_splits, n_junctions), np.nan)
     n_groups, pooled = np.zeros((n_splits, n_junctions)), []
@@ -278,7 +278,7 @@ def split_correlations(units_data, replicates, data, weighted, settings) -> tupl
     return imputed_r, raw_r, sd_observed, n_groups, pd.DataFrame(pooled)
 
 
-def per_junction(units_data, imputed_r, raw_r, sd_observed, n_groups, settings) -> pd.DataFrame:
+def per_junction(samples_data, imputed_r, raw_r, sd_observed, n_groups, settings) -> pd.DataFrame:
     """Per junction: r imputed and ceiling (medians over valid splits), groups, observed SD, and the flags."""
     rule = settings["every_atse"]
     n_junctions = imputed_r.shape[2]
@@ -288,10 +288,10 @@ def per_junction(units_data, imputed_r, raw_r, sd_observed, n_groups, settings) 
 
     # Medians over the valid splits (x replicates for imputed)
     table = pd.DataFrame(dict(
-        junction_id=units_data["junction_id"],
-        event_id=units_data["event_id"],
-        pbar_train=units_data["pbar"],
-        test_atse_reads=units_data["test_reads"],
+        junction_id=samples_data["junction_id"],
+        event_id=samples_data["event_id"],
+        pbar_train=samples_data["pbar"],
+        test_atse_reads=samples_data["test_reads"],
         r_imputed=np.where(valid_imputed >= rule["min_valid_imputed"],
                            np.nanmedian(imputed_r.reshape(-1, n_junctions), 0), np.nan),
         r_imputed_rep1=np.nanmedian(imputed_r[0], 0),
@@ -360,8 +360,9 @@ def summary(table: pd.DataFrame, pooled: pd.DataFrame, replicates, settings) -> 
 
 
 def positive_controls(table: pd.DataFrame, switch_dir: str, replicates, settings) -> pd.DataFrame:
-    """The Figure 2a junctions: their r here, their percentile among the varying junctions, and Figure 2a's r."""
-    # Figure 2a's results per replicate (score_switches.py)
+    """The positive-control junctions: their r here, their percentile among the varying junctions, and their r in
+    score_switches.py (Figure 2a)."""
+    # score_switches.py's results per replicate
     results = pd.concat([pd.read_csv(f"{switch_dir}/s111_subclass_rep{replicate}.tsv", sep="\t")
                          .assign(rep=replicate) for replicate in replicates])
     raw = results[(results.set == "primary")
@@ -369,7 +370,7 @@ def positive_controls(table: pd.DataFrame, switch_dir: str, replicates, settings
                   & (results.rep == replicates[0])]
     decoder = results[(results.set == "primary") & (results.method == "decoder")]
 
-    # Each Figure 2a junction's row here, with its percentile among the varying junctions
+    # Each positive-control junction's row here, with its percentile among the varying junctions
     varying = table[table.scored & table.varies]
     rows = []
     for atse in atse_table(settings).query("set == 'primary'").itertuples():
@@ -383,8 +384,8 @@ def positive_controls(table: pd.DataFrame, switch_dir: str, replicates, settings
             varies=bool(row.varies),
             percentile_among_varying=(float((varying.r_imputed < row.r_imputed).mean() * 100)
                                       if np.isfinite(row.r_imputed) else np.nan),
-            s111_r_median_60=float(decoder[decoder.event == atse.name].r_across_subclasses.median()),
-            s111_raw_r_median=float(raw[raw.event == atse.name].r_across_subclasses.median())))
+            decoder_r_across_subclasses_median=float(decoder[decoder.event == atse.name].r_across_subclasses.median()),
+            raw_r_across_subclasses_median=float(raw[raw.event == atse.name].r_across_subclasses.median())))
     return pd.DataFrame(rows)
 
 
@@ -393,14 +394,14 @@ def score(arguments, settings) -> None:
     out_dir = arguments.out_dir
 
     # The decode step's sums
-    units_data = np.load(f"{out_dir}/units_data.npz", allow_pickle=True)
+    samples_data = np.load(f"{out_dir}/samples_data.npz", allow_pickle=True)
     replicates, data, weighted = read_sample_sums(out_dir)
-    log(TAG, f"{len(units_data['units'])} samples, {len(units_data['junction_id'])} junctions; replicates {replicates}")
+    log(TAG, f"{len(samples_data['samples'])} samples, {len(samples_data['junction_id'])} junctions; replicates {replicates}")
 
     # r per split, then per junction
-    imputed_r, raw_r, sd_observed, n_groups, pooled = split_correlations(units_data, replicates, data, weighted,
+    imputed_r, raw_r, sd_observed, n_groups, pooled = split_correlations(samples_data, replicates, data, weighted,
                                                                          settings)
-    table = per_junction(units_data, imputed_r, raw_r, sd_observed, n_groups, settings)
+    table = per_junction(samples_data, imputed_r, raw_r, sd_observed, n_groups, settings)
 
     # The four tables
     table.to_csv(f"{out_dir}/per_junction.tsv.gz", sep="\t", index=False, float_format="%.6g")
@@ -417,7 +418,7 @@ def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("step", choices=["decode", "score"])
     parser.add_argument("--model_dir", help="decode: the AB replicate")
-    parser.add_argument("--replicate", type=int, help="decode: its number (1 also writes units_data.npz)")
+    parser.add_argument("--replicate", type=int, help="decode: its number (1 also writes samples_data.npz)")
     parser.add_argument("--test_mdata", help="decode: the AB TEST file")
     parser.add_argument("--train_mdata", help="decode: the AB TRAIN file (population PSI)")
     parser.add_argument("--switch_dir", help="score: the output folder of score_switches.py")

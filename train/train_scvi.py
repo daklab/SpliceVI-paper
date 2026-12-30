@@ -5,6 +5,10 @@ scVI is fitted to the expression modality of the atlas's training file, with the
 size factor (X_library_size) as SpliceVI, and the atlas's batch key (`training.scvi.<atlas>.batch_key`). Its model and
 training settings are `training.scvi.settings`. Replicate i is seeded with `training.seed_base` + i.
 
+A retrained scVI model is not identical to the original one, even with the same seed, and its kNN accuracy can fall
+outside the range of the three original replicates (train/README.md, section "Note on redoing evaluations after
+retraining models").
+
 Inputs: the run's training file of the atlas (or --train_mdata), of which only the expression modality is read.
 Outputs, in <run>/train/scvi_<atlas>/rep<i>/: the trained model (model.pt, loaded with scvi.model.SCVI.load) and
 run_info.json. The per-epoch training and validation losses are stored with the model (model.pt, history_).
@@ -32,7 +36,7 @@ MODEL_SETTINGS = ("n_latent", "n_hidden", "n_layers", "dropout_rate", "gene_like
 
 def read_expression(path: str):
     """The expression modality of a training MuData, with the donor column named mouse.id and the size factor
-    (the MuData's X_library_size, as the paper's script took it) in its cell table."""
+    (the MuData's X_library_size, as the original script took it) in its cell table."""
     import mudata as mu
     expression = mu.read_h5ad(path, "rna")
     expression.obs.rename(columns={"donor_id": "mouse.id"}, inplace=True)
@@ -45,7 +49,7 @@ def read_expression(path: str):
 
 
 def training_arguments(settings: dict) -> dict:
-    """The arguments of SCVI.train, as the paper's script passed them."""
+    """The arguments of SCVI.train, as the original script passed them."""
     return dict(
         max_epochs=settings["max_epochs"],
         batch_size=settings["batch_size"],

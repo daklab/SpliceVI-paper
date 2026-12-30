@@ -10,7 +10,7 @@ Outputs in --out_dir:
     per_pair.tsv                per pair: DS junctions and ATSEs with a DS junction, the read-supported junctions and
                                 ATSEs (the junctions that could be found DS), DS per 1,000 of them, the training
                                 metacells of each cell type and the pair's class, at read support 3 and 10 ("_hc")
-    easysci_ds_junctions.tsv.gz one row per read-supported DS junction and pair, in the paper's terms: SpliceVI's PSI,
+    easysci_ds_junctions.tsv.gz one row per read-supported DS junction and pair, named as in the text: SpliceVI's PSI,
                                 dPSI and probability of DS, read support, LeafCutter on the training nuclei, and the
                                 unseen nuclei's reads and dPSI (validated: dPSI at least 0.1 in SpliceVI's direction,
                                 among the junctions that entered validation)
@@ -151,7 +151,7 @@ def per_pair_table(pairs: pd.DataFrame) -> pd.DataFrame:
 
 
 def deposited_table(junctions: pd.DataFrame) -> pd.DataFrame:
-    """easysci_ds_junctions.tsv.gz: one row per read-supported DS junction and pair, in the paper's terms."""
+    """easysci_ds_junctions.tsv.gz: one row per read-supported DS junction and pair, named as in the text."""
     # Validated: the unseen nuclei's dPSI is at least 0.1 in SpliceVI's direction (only for junctions that entered
     # validation, empty otherwise)
     validated = np.where(junctions.checkable, np.sign(junctions.dpsi) * junctions.raw_dpsi >= CONFIRM_DELTA, np.nan)

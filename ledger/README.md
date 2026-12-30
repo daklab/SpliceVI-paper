@@ -1,14 +1,14 @@
 # Ledger
 
-Every number the paper's text cites, computed from a run's output tables, and the scripts that compare a run with the paper.
+Every number cited in the text, computed from a run's output tables, and the scripts that compare a run with the paper.
 
-The paper's text uses each number through a LaTeX command (for example `\ThinMetacellsExc`), defined in `numbers.tex`. The ledger is the table behind `numbers.tex`: for every command, its value at full precision, the text printed in the paper, what it measures and the tables it is computed from.
+The text of the paper uses each number through a LaTeX command (for example `\ThinMetacellsExc`), defined in `numbers.tex`. The ledger is the table behind `numbers.tex`: for every command, its value at full precision, the text printed in the paper, what it measures and the tables it is computed from.
 
 | File | What it does |
 |---|---|
-| `results_ledger.tsv` | The paper's ledger: every number cited in the text, plus the numbers a figure checks its printed values against (`figures/panels/figS_slain1.py`) |
+| `results_ledger.tsv` | The ledger: every number cited in the text, plus the numbers a figure checks its printed values against (`figures/panels/figS_slain1.py`) |
 | `build_ledger.py` | Computes every number of a run with the rule modules and writes the run's `results_ledger.tsv` and `numbers.tex` |
-| `compare_ledgers.py` | Compares a run's ledger with the paper's, number by number |
+| `compare_ledgers.py` | Compares a run's ledger with `results_ledger.tsv`, number by number |
 | `ledger_rows.py` | Shared helper functions for the ledger: the record of one number, the formats numbers are printed in, the FDR level the text quotes, the selection of one row of a table, and the reading of a run's tables and of the summary tables |
 | `summarize_inputs.py` | Takes the few values the rules need from the large files (the TMS and AB MuData, the model-ready data, the downsampled AB data, the EasySci build, the genome annotation and the saved models) and writes them as small tables in `<run>/data/ledger_summaries/`, one part per area that reads such files (jobs `summarize_ledger_inputs_<area>` of the data step) |
 | `rules/<area>.py` | The rules of one evaluation area (one module per evaluation area, plus `data`, and for easysci the helper modules `easysci_*.py`): which table each number is computed from, and how |
@@ -26,8 +26,8 @@ python ledger/build_ledger.py --run_id <run>                              # -> <
 python ledger/compare_ledgers.py --run_ledger <output_root>/<run>/ledger/results_ledger.tsv
 ```
 
-`--areas` builds some areas only. Compare such a build with `--only_built`, so the numbers of the other areas are not listed as missing. `--config_overlay` points the rules at other files, for example the files the paper was made from.
+`--areas` builds some areas only. Compare such a build with `--only_built`, so the numbers of the other areas are not listed as missing. `--config_overlay` points the rules at other files, for example the files of the original runs.
 
-A number matches the paper when its printed text is the same and its value is the same. Some values of the paper's ledger were recorded rounded (for example 0.0777 for 0.077689), so a value also matches when, rounded to the decimal places (or significant digits) of the paper's value, it equals that value. A paper value written as a whole number must be met exactly. `compare_ledgers.py` exits with status 1 when any number differs, and `--out` writes the differences to a table.
+A number matches the paper when its printed text is the same and its value is the same. A value also matches when, rounded to the decimal places (or significant digits) of the expected value, it equals that value. An expected value written as a whole number must be met exactly. `compare_ledgers.py` exits with status 1 when any number differs, and `--out` writes the differences to a table.
 
-Resources: 1 CPU, 2 GB of memory and 93 s (measured on the paper's files). `summarize_inputs.py`: 1 CPU, 1.2 GB of memory, 23 s (data), 13 s (downsampled_allen) and 48 s (easysci) on the paper's files.
+Resources: the pipeline's ledger job requests 1 CPU and 8 GB (`pipeline/run_paper.py`) and takes under 30 s on the pipeline's runs. The `summarize_inputs.py` jobs request 1 CPU and 2 GB each (peak 1.3 GB) and take 20 s to 1 minute.

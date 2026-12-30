@@ -18,7 +18,8 @@ cell with stratification on the given obs columns.
 
 Usage:
     python data/build_mudata.py --splicing splice.h5ad --expression ge.h5ad --output out/TMS_ONLY_<name>.h5mu \
-        --dataset_filter tabula_muris_senis --split     (split settings: config/settings.yaml, data.split)
+        --dataset_filter tabula_muris_senis --split
+    (the split settings are in config/settings.yaml, data.split)
 """
 import argparse
 import os

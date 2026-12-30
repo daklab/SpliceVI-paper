@@ -59,7 +59,7 @@ def metacell_numbers(sources) -> list:
     source = "downsampled_allen.thinned_splicing"
 
     # The metacells, from the depth summary
-    metacells = int(quality.loc["Allen thinned", "units"])   # column name of the paper's table
+    metacells = int(quality.loc["Allen thinned", "units"])   # column name of the original table
     found = [Number("ThinMetacells", metacells, count(metacells), "metacells",
                     f"{DOWNSAMPLED}: the number of metacells (AB cells pooled within donor group and cell type)",
                     "downsampled_allen.sim_qc")]

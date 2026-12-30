@@ -4,13 +4,13 @@ S_easysci_data: the EasySci data behind Figure 4 (how the unseen nuclei are made
 UMAPs, reads per animal), and how SpliceVI and LeafCutter compare with the unseen reads where LeafCutter can test (e, f;
 g = Figure 4c with the DS posterior sample).
 
-S_easysci_validation, in the order Figure 4 cites the panels: the read-support and DS-setting detail (a, b), the
+S_easysci_validation: the read-support and DS-setting detail (a, b), the
 transfer model with fine-tuned decoders beside the joint and EasySci-only models (c), the other views of the Figure 4e
 count-test comparison (d: all DS junctions, e and f: DS posterior mean), more examples (g), and the transfer models by
 pair group (h, drawn by fig3.panel_transfer_groups).
 
 Panel a of S_easysci_data (each metacell's nuclei split 80 / 20, the models train on the 80%, the 20% are pseudobulked
-separately for validation) is a schematic drawn outside matplotlib. Inputs: inputs.easysci_v2 in
+separately for validation) is a schematic drawn outside matplotlib. Inputs: inputs.easysci in
 config/figure_inputs.yaml.
 """
 import os
@@ -44,8 +44,8 @@ def _check(cfg, fig_id):
 
 
 def _es(cfg, key):
-    """The path of an inputs.easysci_v2 file."""
-    e = cfg["inputs"]["easysci_v2"]
+    """The path of an inputs.easysci file."""
+    e = cfg["inputs"]["easysci"]
     return os.path.join(e["dir"], e[key])
 
 
@@ -62,8 +62,8 @@ def _groups(cfg):
 
 
 def _main(cfg):
-    """The paper's EasySci model (a style key), inputs.easysci_v2.main_model."""
-    return cfg["inputs"]["easysci_v2"].get("main_model", "joint")
+    """The main EasySci model (a style key), inputs.easysci.main_model."""
+    return cfg["inputs"]["easysci"].get("main_model", "joint")
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ def _main(cfg):
 
 def panel_b(cfg, fig):
     """Nuclei per cell type in the training and unseen nuclei, 20 animals each; labels mark rare types (< 500
-    metacells) and types AB lacks. Inputs: inputs.easysci_v2.cell_type_counts, cell_type_groups."""
+    metacells) and types AB lacks. Inputs: inputs.easysci.cell_type_counts, cell_type_groups."""
     c = (pd.read_csv(_es(cfg, "cell_type_counts"), sep="\t")
          .merge(pd.read_csv(_es(cfg, "cell_type_groups"), sep="\t"), on="cell_type"))
     c = c.sort_values("nuclei_training")
@@ -127,7 +127,7 @@ def _umap_points(cfg):
 def panel_c(cfg, fig):
     """EasySci training metacells in the model's latent space (UMAP fit on the metacells alone), colored by the groups
     of Figure 4: rare cell types (< 500 metacells, *) and types AB lacks (†), other EasySci types in gray. Inputs:
-    inputs.easysci_v2.joint_umap (easysci_umap.py), cell_type_groups."""
+    inputs.easysci.joint_umap (easysci_umap.py), cell_type_groups."""
     u = _umap_points(cfg)
     u = u[u.dataset == "EasySci"]
     uc = cfg["joint_umap"]
@@ -162,7 +162,7 @@ def panel_c(cfg, fig):
 
 def panel_d(cfg, fig):
     """The same UMAP colored by EasySci cell type, other EasySci types in gray drawn underneath; key marks as panel b
-    (* rare, † not in AB). Input: inputs.easysci_v2.joint_umap."""
+    (* rare, † not in AB). Input: inputs.easysci.joint_umap."""
     u = _umap_points(cfg)
     u = u[u.dataset == "EasySci"]
     uc = cfg["joint_umap"]
@@ -197,7 +197,7 @@ def panel_e(cfg, fig):
     """Where LeafCutter can test (the detail behind Figure 4c): SpliceVI's dPSI (main model, DS posterior mean, FDR
     0.05) against LeafCutter's deltapsi (p.adjust < 0.05 and |deltapsi| >= 0.1) for every intron LeafCutter tested,
     colored by which method finds it DS; counts and Pearson r in the corner. Input:
-    inputs.easysci_v2.leafcutter_vs_splicevi."""
+    inputs.easysci.leafcutter_vs_splicevi."""
     d = pd.read_csv(_es(cfg, "leafcutter_vs_splicevi"), sep="\t")
     ax = axes_in(fig, (10, 8, 2, 2.5))
 
@@ -231,21 +231,21 @@ def panel_e(cfg, fig):
 def panel_f(cfg, fig):
     """LeafCutter against the unseen reads: as Figure 4c, with LeafCutter's deltapsi. Its estimate for the
     SpliceVI-only introns sits near 0 although the unseen reads show the shift. Input:
-    inputs.easysci_v2.leafcutter_vs_splicevi."""
+    inputs.easysci.leafcutter_vs_splicevi."""
     vs_raw(cfg, fig, "leafcutter", "LeafCutter", check=_check(cfg, FIG))
 
 
 def panel_n(cfg, fig):
     """Panel g: Figure 4c with the DM posterior sample (the DS setting's sensitivity check), SpliceVI's dPSI against the
     pooled raw dPSI of the unseen nuclei for introns LeafCutter tested. Input:
-    inputs.easysci_v2.leafcutter_vs_splicevi_dmsample."""
+    inputs.easysci.leafcutter_vs_splicevi_dmsample."""
     vs_raw(cfg, fig, "splicevi", "SpliceVI", table="leafcutter_vs_splicevi_dmsample", title="Posterior sample",
            check=_check(cfg, FIG))
 
 
 def panel_sparsity(cfg, fig):
     """Panel h: EasySci sparsity, reads per animal and cell type per gene (gene counts) and per ATSE (junction reads),
-    training nuclei, 11 cell types, log scale, median printed. Input: inputs.easysci_v2.sparsity."""
+    training nuclei, 11 cell types, log scale, median printed. Input: inputs.easysci.sparsity."""
     sp = pd.read_csv(_es(cfg, "sparsity"), sep="\t")
     ax = axes_in(fig, (11, 11, 2, 3))
     rng = np.random.default_rng(0)
@@ -311,7 +311,7 @@ def panel_g(cfg, fig):
     """Panel a: DS junctions need reads. The agreement on the unseen nuclei of the main model's DS junctions (FDR 0.05,
     pooled over pairs) by metacells with reads in the less-observed cell type, DS posterior mean against posterior
     sample; tick labels give each bin's share of DS junctions (mean / sample); DS junctions with 0 metacells with reads
-    can never enter validation. Input: inputs.easysci_v2.ds_heldout_by_obs."""
+    can never enter validation. Input: inputs.easysci.ds_heldout_by_obs."""
     ax = axes_in(fig, (13, 16, 2, 3))   # 16 mm below for the shares and the two-line label, 13 mm left for the y label
     chk = _check(cfg, FIG_VAL)
     shares, lo_line, lo_pts = _by_read_support(cfg, ax, chk)
@@ -335,7 +335,7 @@ def panel_g(cfg, fig):
 def panel_h(cfg, fig):
     """Panel b: sensitive against conservative. Per pair, the read-supported DS junctions (at least 3 metacells) against
     their agreement on the unseen nuclei (DS junctions LeafCutter could not test), main model, DS posterior mean
-    against posterior sample; gray lines join the same pair. Input: inputs.easysci_v2.ds_heldout_support3."""
+    against posterior sample; gray lines join the same pair. Input: inputs.easysci.ds_heldout_support3."""
     ax = axes_in(fig, (10, 11, 2, 3))
     chk = _check(cfg, FIG_VAL)
 
@@ -367,7 +367,7 @@ def panel_h(cfg, fig):
 def panel_j(cfg, fig):
     """Panel c: the transfer model with fine-tuned decoders (AB model, decoders fine-tuned on EasySci) beside the joint
     and EasySci-only models, as Figure 4d by cell-type pair group. Models without results are left out. Inputs:
-    inputs.easysci_v2.ds_heldout_support3, pair_groups."""
+    inputs.easysci.ds_heldout_support3, pair_groups."""
     sign_by_group(cfg, fig, FIG_VAL, "S_easysci_validation_c", ["transfer_finetuned_decoders", "joint", "easysci_only"],
                   check=_check(cfg, FIG_VAL))
 
@@ -404,9 +404,9 @@ def panel_m(cfg, fig):
 
 def panel_i(cfg, fig):
     """Panel g: more examples, one junction of each ATSE LeafCutter could not test, as in Figure 4f, each with its ATSE
-    drawn above. Inputs: inputs.easysci_v2.example_trace, example_diagrams."""
+    drawn above. Inputs: inputs.easysci.example_trace, example_diagrams."""
     tr = pd.read_csv(_es(cfg, "example_trace"), sep="\t")
-    tr = tr[~tr.junction_id.isin(list(cfg["inputs"]["easysci_v2"]["example_labels"]))]   # Figure 4f's junctions
+    tr = tr[~tr.junction_id.isin(list(cfg["inputs"]["easysci"]["example_labels"]))]   # Figure 4f's junctions
     first = tr.drop_duplicates(["pair", "gene_name"])[["pair", "junction_id", "gene_name"]]
 
     # Equal widths for the examples across the panel

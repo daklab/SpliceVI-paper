@@ -1,12 +1,12 @@
 """Ledger numbers of the replication tables (evaluate/easysci/figure4_confirmed.py): how often the unseen EasySci
-nuclei replicate DS junctions found on the training nuclei, for Figure 4c-e, the LeafCutter comparison and the two
-transfer models."""
+nuclei replicate DS junctions found on the training nuclei, for Figure 4d-e, the LeafCutter comparison (S_easysci_data
+f, g) and the two transfer models (S_easysci_validation h)."""
 from ledger.ledger_rows import Number, count, decimal, one_row, percent
 from ledger.rules.easysci_shared import (ASSESSED, CONFIRMED, FDR, MIN_PER_PAIR, MIN_SUPPORT, REPLICATE_DELTA,
                                          REPLICATED, REPLICATED_TEXT, UNTESTABLE)
 
-# The two transfer models: macro part -> how the text names it, and their labels in the per-group tables (Figure 3g)
-# and in the pooled table
+# The two transfer models: macro part -> how the text names it, and their labels in the per-group tables
+# (S_easysci_validation h) and in the pooled table
 TRANSFER_NAMES = {"FineTuned": "the transfer model with fine-tuned decoders",
                   "Frozen": "the transfer model with frozen decoders"}
 GROUP_LABELS = {"FineTuned": "fine-tuned decoders", "Frozen": "frozen-decoder transfer"}
@@ -18,11 +18,11 @@ FIGURE4 = (f"EasySci, read-supported DS junctions (at least {MIN_SUPPORT} metace
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Figure 4c-e
+# Figure 4d-e and the LeafCutter comparison
 # ----------------------------------------------------------------------------------------------------------------------
 
 def untestable_numbers(sources) -> list:
-    """Figure 4c-d: the untestable DS junctions assessed for replication, pooled and per pair, against depth-matched
+    """Figure 4d: the untestable DS junctions assessed for replication, pooled and per pair, against depth-matched
     junctions that are not DS."""
     # The pooled row of the size summary
     summary = sources.table("easysci.untestable_size")
@@ -45,7 +45,7 @@ def untestable_numbers(sources) -> list:
         Number("UntestableShareSameTenPostSample", float(pooled.share_same_ge_0_1), percent(pooled.share_same_ge_0_1),
                "share", f"{where}, pooled over pairs: the share {REPLICATED_TEXT}", "easysci.untestable_size"),
         Number("UntestablePairsTenPostSample", int(per_pair.pairs), count(per_pair.pairs), "pairs",
-               f"{where}: the pairs with at least {MIN_PER_PAIR} of them (the pairs Figure 4c draws)",
+               f"{where}: the pairs with at least {MIN_PER_PAIR} of them (the pairs Figure 4d draws)",
                "easysci.untestable_size"),
         Number("UnseenConfPostSample", float(by_pair[f"{REPLICATED}_calls_median"]),
                decimal(by_pair[f"{REPLICATED}_calls_median"]), "share",

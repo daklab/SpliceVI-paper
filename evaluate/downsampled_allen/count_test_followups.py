@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Follow-up comparisons of SpliceVI and the pseudobulk count test on the downsampled AB data (Figure 3e and the DS
-settings supplementary figure, and their numbers). Only existing results are scored: SpliceVI's DS with the DM
+"""Follow-up comparisons of SpliceVI and the pseudobulk count test on the downsampled AB data (numbers quoted with
+Figure 3e; no figure reads these tables). Only existing results are scored: SpliceVI's DS with the DM
 posterior sample, and the count test's p-values (evaluate/easysci/count_test.py test on the downsampled pseudobulk).
 
 SpliceVI's curve is its read-supported one (read support = min(n_obs_group1, n_obs_group2) >= 3), ranked by proba_ds.

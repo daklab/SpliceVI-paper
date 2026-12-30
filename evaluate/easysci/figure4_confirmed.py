@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """How often the unseen EasySci nuclei agree with the DS junctions found on the training nuclei: the tables of Figure
-4c-e, of the transfer panel in the EasySci validation supplementary figure, and of the numbers printed on the
+4d-e, of the transfer panel in the EasySci validation supplementary figure, and of the numbers printed on the
 LeafCutter comparison scatter plots.
 
 A DS junction is confirmed when the unseen nuclei's pooled dPSI is at least 0.1 (in some tables also 0.05) in the
@@ -83,11 +83,11 @@ def per_pair_shares(junctions_by_set: dict, settings) -> pd.DataFrame:
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Figure 4c-e
+# Figure 4d-e
 # ----------------------------------------------------------------------------------------------------------------------
 def untestable_size(untestable, baseline, validation: pd.DataFrame, settings) -> pd.DataFrame:
-    """Figure 4c: pooled r, the share confirmed at 0.1 and the sizes of the untestable DS junctions and of the
-    depth-matched baseline, all and at depth, then the medians over the pairs Figure 4c draws."""
+    """Figure 4d: pooled r, the share confirmed at 0.1 and the sizes of the untestable DS junctions and of the
+    depth-matched baseline, all and at depth, then the medians over the pairs Figure 4d draws."""
     def stats(junctions, label):
         """One row of the table: the pooled measures of a set of junctions."""
         same = np.sign(junctions.dpsi) * junctions.raw_dpsi >= settings["confirm_thresholds"]["conf10"]
@@ -100,7 +100,7 @@ def untestable_size(untestable, baseline, validation: pd.DataFrame, settings) ->
                     median_abs_raw=float(junctions.raw_dpsi.abs().median()),
                     median_abs_splicevi=float(junctions.dpsi.abs().median()))
 
-    # Pooled over pairs: all junctions that enter validation, and those with more unseen reads (the paper's labels)
+    # Pooled over pairs: all junctions that enter validation, and those with more unseen reads (the original labels)
     deep = settings["deep_reads"]
     is_deep = lambda junctions: (junctions.nA >= deep) & (junctions.nB >= deep)   # noqa: E731
     rows = [stats(untestable, "untestable calls, checkable (>= 5 reads per cell type)"),
@@ -108,7 +108,7 @@ def untestable_size(untestable, baseline, validation: pd.DataFrame, settings) ->
             stats(untestable[is_deep(untestable)], f"untestable calls, >= {deep} unseen reads per cell type"),
             stats(baseline[is_deep(baseline)], f"baseline, >= {deep} unseen reads per cell type")]
 
-    # The medians over the pairs Figure 4c draws
+    # The medians over the pairs Figure 4d draws
     drawn = validation[validation.untestable_n_checkable >= settings["min_per_pair"]]
     rows.append(dict(set=f"per pair, pairs with >= {settings['min_per_pair']} checkable untestable calls (Fig 4c)",
                      n=int(drawn.untestable_n_checkable.sum()),
@@ -193,7 +193,7 @@ def transfer_by_group(arguments, settings_transfer) -> tuple:
     pairs = pairs[["pair", "group", "model", "option", "n_called", "untestable_n_checkable", "untestable_sign",
                    "untestable_confirmed"]]
 
-    # The DM posterior sample's medians per pair group and over all pairs (the paper's column names)
+    # The DM posterior sample's medians per pair group and over all pairs (the original column names)
     sample = pairs[pairs.option == "DM sample"]
     measures = ["untestable_sign", "untestable_confirmed"]
     table = pd.concat([sample.groupby(["group", "model"])[measures].median().reset_index(),
@@ -230,7 +230,7 @@ def transfer_pooled(arguments, settings) -> pd.DataFrame:
                     validated=float((np.sign(estimate) * junctions.raw_dpsi
                                      >= settings["confirm_thresholds"]["conf10"]).mean()))
 
-    # Each model's own junctions, beside the raw training dPSI on the same junctions (the paper's set labels)
+    # Each model's own junctions, beside the raw training dPSI on the same junctions (the original set labels)
     rows = []
     for model, junctions in untestable.items():
         training = junctions.train.fillna(0)
@@ -314,7 +314,7 @@ def main():
     write_run_record(arguments.out_dir, vars(arguments), file_name="run_info_figure4_confirmed.json", settings=settings)
     groups = size_groups(arguments.figure4_dir)
 
-    # Figure 4c-d: the untestable DS junctions and the depth-matched baseline
+    # Figure 4d: the untestable DS junctions and the depth-matched baseline
     run = settings["untestable_run"]
     ds_junctions = read_junctions(arguments.validation_dir, run, "ds_junction")
     baseline = read_junctions(arguments.validation_dir, run, "baseline")

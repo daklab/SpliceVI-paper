@@ -46,8 +46,8 @@ def validation_run(model: str, option: str, min_support: int) -> str:
 
 
 def validation_table(sources, name: str, run: str) -> pd.DataFrame:
-    """A validation run's per-pair table (name: easysci.validation or easysci.validation_replicated) at the paper's
-    FDR level, indexed by pair."""
+    """A validation run's per-pair table (name: easysci.validation or easysci.validation_replicated) at the
+    FDR level used, indexed by pair."""
     table = sources.table(name, {"run": run})
     return table[table.threshold == FDR_LABEL].set_index("pair")
 

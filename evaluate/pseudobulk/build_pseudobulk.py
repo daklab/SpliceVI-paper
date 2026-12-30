@@ -16,7 +16,7 @@ and <out_dir>/pseudobulk_summary.tsv.
 
 Usage:
     python evaluate/pseudobulk/build_pseudobulk.py --mdata <metacells.h5mu> --out_dir <dir> --min_nuclei <n>
-    (the paper's minimums: config/settings.yaml, evaluation.pseudobulk)
+    (the original minimums: config/settings.yaml, evaluation.pseudobulk)
 """
 import argparse
 import os

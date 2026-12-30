@@ -7,13 +7,14 @@ is passed explicitly, from the command line or config/settings.yaml (evaluation.
 depend on the package defaults. Each cell's depth inputs to the decoders are set to their mean over the file
 (fix_depth_inputs), so the cell types are compared at one common depth. The random seed is set at start-up and again
 before every pair, so a pair's posterior draws do not depend on the order the pairs run in. Results depend slightly on
-the CPU type, and the paper's tables are reproduced exactly on the CPU type each paper run used (evaluate/README.md).
+the CPU type, and the original tables are reproduced exactly on the CPU type each original run used
+(evaluate/README.md).
 
 EasySci cell types are made from the Main_cluster_name annotation (common.celltypes), other files use their own
 obs "broad_cell_type".
 
 Outputs: <out_dir>/<A>__vs__<B>/DS.csv.gz and DE.csv.gz (the full SpliceVI tables) and <out_dir>/run_info.json.
-The significance flags of the tables (is_ds_fdr, is_de_fdr_<FDR>) are at the paper's expected FDR,
+The significance flags of the tables (is_ds_fdr, is_de_fdr_<FDR>) are at the expected FDR level,
 differential_testing.fdr in config/settings.yaml (0.05), unless --fdr gives another level. The FDR only sets these flag
 columns: every other column is the same at any level.
 
@@ -113,7 +114,7 @@ def parse_arguments():
     parser.add_argument("--delta_psi", type=float, default=defaults["delta_psi"])
     parser.add_argument("--delta_log2_fold_change", type=float, default=defaults["delta_log2_fold_change"])
     parser.add_argument("--fdr", type=float, default=setting("differential_testing.fdr"),
-                        help="expected FDR of the flags written in the tables (default: the paper's level)")
+                        help="expected FDR of the flags written in the tables (default: differential_testing.fdr)")
     parser.add_argument("--mode", default=defaults["mode"])
     parser.add_argument("--batch_size", type=int, default=defaults["batch_size"])
     parser.add_argument("--all_stats", type=lambda text: text.lower() == "true", default=defaults["all_stats"])

@@ -46,7 +46,7 @@ def score(significant, effects, truth_tested, truth_significant, observable, ful
     """Scores of one method's significant features (a set) and effects (a Series over every feature it reports)."""
     def agreement(features):
         """Sign agreement and Pearson r with the full-depth effects over these features, in sorted order (a set's
-        order changes between Python processes, so the paper's tables, made without sorting, differ from a rerun by
+        order changes between Python processes, so the original tables, made without sorting, differ from a rerun by
         up to 2e-15 in r and r_obs)."""
         features = sorted(f for f in features if f in full_depth_effects.index)
         values, truth = effects.reindex(features).values, full_depth_effects.reindex(features).values

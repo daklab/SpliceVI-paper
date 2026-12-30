@@ -9,7 +9,7 @@ sum to 1 over the genes. value x 1e4 is the decoded expected count per 10,000 of
 value_renorm_x1e4 divides by the decoded total over all genes (expected_rowsum), the closest analogue of counts per
 10,000.
 
-    easysci   the transfer model with fine-tuned decoders on every training metacell of the paper's EasySci cell types,
+    easysci   the transfer model with fine-tuned decoders on every training metacell of the EasySci cell types studied,
               depth inputs fixed to their mean as in the DE runs, and a check against the DE run's tables
               -> slain1_imputed_easysci.tsv, slain1_imputed_de_check.tsv
     allen     AB model replicate 1 on the AB test cells of the figure's five groups, depth inputs at the training
@@ -42,12 +42,13 @@ CELL_TYPES = setting("evaluation.splicevi_de_ds.cell_types.easysci")
 ROW_SUM_BATCH = 4096   # cells decoded at once for the row sums over all genes
 VALUE_UNIT = ("(1 - pi) * px_scale x 1e4 = decoded expected counts per 10,000 of the registered library size "
               "(obsm X_library_size)")
-DATASET_NAMES = {"easysci": "EasySci training metacells (v9m)",   # the paper's dataset labels
-                 "allen": "Allen test cells (Allen model rep1)"}
+# The dataset labels of the summary table (the figure and the ledger find the rows by the first word)
+DATASET_NAMES = {"easysci": "EasySci training metacells (fine-tuned model)",
+                 "allen": "Allen test cells (AB model, replicate 1)"}
 
 
 def load(model_dir: str, mdata_path: str, easysci: bool):
-    """The MuData (with the paper's EasySci cell types for EasySci) and the model on it, in evaluation mode."""
+    """The MuData (with the cell types studied for EasySci) and the model on it, in evaluation mode."""
     import mudata as mu
     import torch
     from splicevi import SPLICEVI
@@ -105,7 +106,7 @@ def row_sums_and_library(model, mdata, cells) -> tuple:
 def log_checks(model, mdata, cells, var_name, column) -> None:
     """Logs, on the first 256 cells: px_scale and (1 - pi) * px_scale row sums, that two decodes agree, and that the
     one-gene decode equals the gene's column of the full decode. These decodes run before the outputs' decodes, in the
-    same order as the paper's run."""
+    same order as the original run."""
     first = cells[:256]
     full = model.get_normalized_expression(adata=mdata, indices=first, return_numpy=True)
     expected = model.get_normalized_expression(adata=mdata, indices=first, expected=True, return_numpy=True)
@@ -133,13 +134,13 @@ def easysci(arguments) -> None:
     """slain1_imputed_easysci.tsv and the check against the DE run."""
     from common.splicevi_models import fix_depth_inputs_to_mean
 
-    # The model on the training metacells of the paper's cell types
+    # The model on the training metacells of the cell types studied
     mdata, model = load(arguments.model_dir, arguments.mdata, easysci=True)
     column, var_name = gene_column(mdata, model)
     cell_types = mdata.obs["broad_cell_type"].astype(str).values
     cells = np.flatnonzero(np.isin(cell_types, CELL_TYPES))
 
-    # Decode with the depth inputs fixed to their mean, as in the DE run (the checks first, as in the paper's run)
+    # Decode with the depth inputs fixed to their mean, as in the DE run (the checks first, as in the original run)
     undo, mean_depth = fix_depth_inputs_to_mean(model, mdata)
     log(TAG, f"{len(cells)} training metacells; depth inputs fixed to {mean_depth}")
     log_checks(model, mdata, cells, var_name, column)
@@ -153,7 +154,7 @@ def easysci(arguments) -> None:
     raw, raw_library = gene_and_library(mdata["rna"].layers["raw"][cells], column)
     registered, registered_library = gene_and_library(registered_expression(model, mdata)[cells], column)
 
-    # One row per metacell (the paper's column names)
+    # One row per metacell (the original column names)
     table = pd.DataFrame(dict(
         unit=mdata.obs_names[cells].astype(str),
         cell_type=cell_types[cells],
@@ -242,7 +243,7 @@ def allen(arguments) -> None:
     raw, raw_library = gene_and_library(mdata["rna"].X[cells], column)
     registered, registered_library = gene_and_library(registered_expression(model, mdata)[cells], column)
 
-    # One row per cell (the paper's column names)
+    # One row per cell (the original column names)
     pd.DataFrame(dict(
         cell=mdata.obs_names[cells].astype(str),
         group=group[cells],

@@ -7,18 +7,18 @@ Rule:
     chosen      the n_atses eligible ATSEs observed in the largest fraction of cells, the most often observed first
     junctions   the dominant and second junction of each ATSE by population PSI (the junction's reads over the ATSE's
                 reads, summed over all cells) of the population file
-The paper's tables chose the ATSEs and ordered the junctions on the training file for TMS and on the test file for AB
+The original tables chose the ATSEs and ordered the junctions on the training file for TMS and on the test file for AB
 (config/settings.yaml, data.planted_atses).
 
 Output: a table with one row per ATSE, the most often observed first: atse (its code, the position of its id among the
 sorted ATSE ids), event_id (its id), dom_j and sec_j (the column indices of its dominant and second junction),
 obs_frac (the fraction of cells of the selection file with reads in it) and set ("high": the most often observed ATSEs,
-as in the paper's tables).
+as in the original tables).
 
-Hardware: the ATSEs are ordered by observed fraction with numpy's default sort, as in the paper's run, and ATSEs
+Hardware: the ATSEs are ordered by observed fraction with numpy's default sort, as in the original run, and ATSEs
 observed in the same number of cells come out in an order that depends on the CPU (numpy 1.26 sorts with AVX-512
 instructions where the CPU has them). On other hardware the chosen ATSEs and their junctions are the same, but the
-row order differs, which changes the subsets that evaluate/latents/fewer_shifts.py takes in that order. The paper's
+row order differs, which changes the subsets that evaluate/latents/fewer_shifts.py takes in that order. The original
 tables were made on an AMD EPYC 9254 (with AVX-512, config/settings.yaml data.planted_atses.cpu_constraint) and are
 reproduced exactly there. They differ on an Intel Xeon E5-2690 v4 (no AVX-512). Other CPUs with AVX-512 were not
 tested.

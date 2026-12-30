@@ -10,6 +10,9 @@ read support >= k.
 Outputs in --out_dir: ds_equal_precision.tsv (real junctions at precision 0.7, 0.8 and 0.9 per run) and
 ds_precision_curves.tsv (precision down each ranking).
 
+A retrained model gives counts that differ from those of the original one, without changing the conclusions drawn
+from them (README.md of this folder).
+
 Usage:
     python evaluate/downsampled_allen/score_ds_at_equal_precision.py --full_depth_pairs <dir> --thinned_pairs <dir> \
         --mdata <downsampled data.h5mu> --out_dir <dir> --splicevi LABEL=DIR[:k] [LABEL=DIR[:k] ...]

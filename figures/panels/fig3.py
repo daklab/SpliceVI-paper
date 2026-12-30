@@ -1,11 +1,11 @@
-"""Figure 3: SpliceVI stays accurate at the depth of a low-coverage atlas (AB data downsampled to EasySci depth, scored
-against the same metacells at full depth), and a model trained on a deep reference transfers to a sparse nuclei atlas
-once its decoders learn the new data (the transfer model with fine-tuned decoders).
+"""Figure 3: SpliceVI recovers full-depth splicing differences in downsampled AB cells (AB data downsampled to EasySci
+depth, scored against the same metacells at full depth).
 
 Panel 3a is the downsampling schematic, drawn outside matplotlib (figures/schematics/fig3a.pdf). Every other panel reads
-the evaluation outputs named in config/figure_inputs.yaml (inputs.thinning, inputs.transfer) and is saved at its final
-printed size. This module also holds panels drawn in other figures: panel_3f (Figure 4a, decoded PSI closer to EasySci
-than to AB) and panel_transfer_groups (the transfer panel of the EasySci validation figure).
+the evaluation outputs named in config/figure_inputs.yaml (inputs.thinning) and is saved at its final printed size.
+This module also holds panels drawn in other figures, which read inputs.transfer: panel_closer_to_easysci (Figure 4a,
+decoded PSI closer to EasySci than to AB) and panel_transfer_groups (the transfer panel of the EasySci validation
+figure).
 """
 import os
 
@@ -245,7 +245,8 @@ def panel_3e(cfg, fig):
 
 
 def _count_test_curve(cfg, ax, figure_config):
-    """Panel e: the pseudobulk count test's ranked curve (ranked by p, same scoring), when the figure asks for it."""
+    """Panel e: the pseudobulk count test's ranked curve (ranked by p, same scoring), when the figure configuration
+    requests it."""
     path = cfg["inputs"]["thinning"].get("count_test_curve")
     if not (figure_config.get("e_count_test") and path):
         return
@@ -273,7 +274,7 @@ def _operating_point(cfg, ax, figure_config):
 # Transfer panels drawn in other figures
 # ----------------------------------------------------------------------------------------------------------------------
 
-def panel_3f(cfg, fig):
+def panel_closer_to_easysci(cfg, fig):
     """No leakage from AB (drawn as Figure 4a): share of junctions where the transfer model's decoded cell-type PSI is
     closer to the raw EasySci PSI than to AB's, among junctions where AB and EasySci differ by >= 0.2, per cell type and
     overall, with 95% Wilson intervals. Input: inputs.transfer.leakage (transfer_closer_to_easysci.py)."""
@@ -331,10 +332,9 @@ def panel_transfer_groups(cfg, fig, top=8, check="sign"):
     y = np.arange(len(groups))[::-1]
     offset = 0.13   # frozen above, fine-tuned below the group's line, so both markers show when they tie
 
-    # The table's model names (the original table names the fine-tuned model "v9"), with what each trains on EasySci
-    fine_tuned_name = "v9" if (d.model == "v9").any() else "fine-tuned decoders"
+    # The table's model names, with what each trains on EasySci
     models = (("frozen-decoder transfer", "frozen_transfer", "Decoders frozen (AB),\nencoders fine-tuned", offset),
-              (fine_tuned_name, FINE_TUNED, "Decoders fine-tuned,\nencoders frozen (AB)", -offset))
+              ("fine-tuned decoders", FINE_TUNED, "Decoders fine-tuned,\nencoders frozen (AB)", -offset))
     values = {model: [_group_value(d, g, model, column) for g in groups] for model, *_ in models}
 
     _draw_group_medians(cfg, ax, y, models, values)

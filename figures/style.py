@@ -1,5 +1,5 @@
 """Shared helper functions for the figures: the figure configuration, one matplotlib style, sizes in millimeters, the
-panel containers, the shared plot elements, and saving every panel the same way. Panel code takes colours and labels
+panel containers, the shared plot elements, and saving every panel the same way. Panel code takes colors and labels
 from here, never as literal values.
 
 The configuration (load_config) combines config/figure_style.yaml (how the figures look), config/figure_inputs.yaml
@@ -13,7 +13,6 @@ matplotlib.use("Agg")
 import matplotlib.font_manager as fm  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-import seaborn  # noqa: E402,F401  (registers the mako colour map named in `cmaps`)
 
 from common import config as pipeline_config  # noqa: E402
 
@@ -76,7 +75,7 @@ def load_config(overlay=None, run_id=None) -> dict:
 
 
 def check_styles(cfg):
-    """Each key in exactly one of methods / data / misc, and every colour a palette token."""
+    """Each key in exactly one of methods / data / misc, and every color a palette token."""
     seen = {}
     for block in STYLE_BLOCKS:
         for key, value in (cfg.get(block) or {}).items():
@@ -142,7 +141,7 @@ def apply_style(cfg):
         "legend.borderaxespad": 0.2,
         "legend.labelspacing": 0.3,
         "legend.columnspacing": 0.8,
-        # Files: editable text, the colour resolution
+        # Files: editable text, the color resolution
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "svg.fonttype": "none",
@@ -159,7 +158,7 @@ def apply_style(cfg):
         "mathtext.cal": family[0],
         "mathtext.sf": family[0] + ":italic",
         "mathtext.fallback": "stixsans",
-        # Theme order of colours; panels should still name their keys
+        # Theme order of colors; panels should still name their keys
         "axes.prop_cycle": matplotlib.cycler(color=[cfg["palette"][k] for k in ("teal", "indigo", "ochre", "olive",
                                                                                 "gray")]),
     })
@@ -176,7 +175,7 @@ def plain_log(axis, every=1):
     from matplotlib.ticker import FuncFormatter, NullFormatter
 
     def fmt(v, _):
-        """The tick label of value v: a plain number at labelled decades, else nothing."""
+        """The tick label of value v: a plain number at labeled decades, else nothing."""
         if v <= 0 or round(np.log10(v)) % every or abs(np.log10(v) - round(np.log10(v))) > 1e-9:
             return ""
         return f"{v:,.0f}" if v >= 1 else f"{v:g}"
@@ -193,7 +192,7 @@ def gene(symbol):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Colours and method styles
+# Colors and method styles
 # ----------------------------------------------------------------------------------------------------------------------
 
 def _entry(cfg, key):
@@ -205,19 +204,19 @@ def _entry(cfg, key):
 
 
 def color(cfg, key):
-    """Hex colour of a key from methods / data / misc."""
+    """Hex color of a key from methods / data / misc."""
     block, entry = _entry(cfg, key)
     return cfg["palette"][entry if block == "misc" else entry["color"]]
 
 
 def resolve_color(cfg, name):
-    """Hex colour for a palette token or a methods / data / misc key (for configuration blocks that may name either)."""
+    """Hex color for a palette token or a methods / data / misc key (for configuration blocks that may name either)."""
     return cfg["palette"][name] if name in cfg["palette"] else color(cfg, name)
 
 
 def method_style(cfg, key, ms=None):
-    """Plot keyword arguments for a method or dataset from `methods:` / `data:` (colour, marker, line style, filled or
-    open marker), e.g. ax.plot(x, y, **method_style(cfg, "splicevi")). Paper model = solid and filled, variants =
+    """Plot keyword arguments for a method or dataset from `methods:` / `data:` (color, marker, line style, filled or
+    open marker), e.g. ax.plot(x, y, **method_style(cfg, "splicevi")). Main model = solid and filled, variants =
     dashed and open."""
     block, entry = _entry(cfg, key)
     if block == "misc":
@@ -290,7 +289,7 @@ def two_axes(cfg, container, fig_id, pid, gap_mm=12, pad=(10, 11, 2, 3)):
 # ----------------------------------------------------------------------------------------------------------------------
 
 def strip(cfg, ax, x, vals, key, rng, width=0.5, label=None, **kw):
-    """Per-item dots (jittered) and their median as a short bar, in the colour of a methods / data key."""
+    """Per-item dots (jittered) and their median as a short bar, in the color of a methods / data key."""
     vals = np.asarray(vals, dtype=float)
     vals = vals[~np.isnan(vals)]
     c = color(cfg, key)
@@ -301,7 +300,7 @@ def strip(cfg, ax, x, vals, key, rng, width=0.5, label=None, **kw):
                 solid_capstyle="butt", label=label)
 
 
-def pair_points(cfg, ax, x, y, n, colour, rng, width=0.3, min_n=5, horizontal=False, size=1.0, alpha=0.25):
+def pair_points(cfg, ax, x, y, n, color, rng, width=0.3, min_n=5, horizontal=False, size=1.0, alpha=0.25):
     """Faint per-pair values behind a pooled or median mark (figure_style show_pair_points): positions jittered by
     +-width/2 along x (along y when horizontal), area ~ sqrt(n) times size, values from fewer than min_n DS junctions
     left out. Crowded panels pass size and alpha below 1. pair_points_key draws the matching size key."""
@@ -309,7 +308,7 @@ def pair_points(cfg, ax, x, y, n, colour, rng, width=0.3, min_n=5, horizontal=Fa
     kept = np.isfinite(y) & np.isfinite(x) & (n >= min_n)
     jitter = rng.uniform(-width / 2, width / 2, int(kept.sum()))
     xs, ys = (x[kept], y[kept] + jitter) if horizontal else (x[kept] + jitter, y[kept])
-    ax.scatter(xs, ys, s=size * (1.5 + 0.6 * np.sqrt(n[kept])), color=colour, alpha=alpha, lw=0, zorder=1)
+    ax.scatter(xs, ys, s=size * (1.5 + 0.6 * np.sqrt(n[kept])), color=color, alpha=alpha, lw=0, zorder=1)
 
 
 def pair_points_key(cfg, ax, keys, title, size=1.0, **legend_kw):
@@ -332,7 +331,7 @@ def pair_points_key(cfg, ax, keys, title, size=1.0, **legend_kw):
 
 
 def reference_line(cfg, ax, y=None, x=None, **kw):
-    """A dashed reference line in the full-depth colour (horizontal at y, or vertical at x)."""
+    """A dashed reference line in the full-depth color (horizontal at y, or vertical at x)."""
     style = dict(color=color(cfg, "full_depth"), lw=cfg["style"]["line"]["reference_pt"], ls=(0, (3, 2)), zorder=0)
     style.update(kw)
     return ax.axhline(y, **style) if y is not None else ax.axvline(x, **style)
@@ -351,7 +350,7 @@ METADATA = {"pdf": {"Creator": CREATOR, "Title": None, "Author": None, "Subject"
 
 
 def save(cfg, fig, path_base, formats=("pdf", "tiff", "png")):
-    """PDF (vector, editable text), TIFF at the colour resolution, PNG at the review resolution, and SVG on request
+    """PDF (vector, editable text), TIFF at the color resolution, PNG at the review resolution, and SVG on request
     (text kept as text). Every file is written with METADATA (no paths)."""
     os.makedirs(os.path.dirname(path_base), exist_ok=True)
     if "pdf" in formats:

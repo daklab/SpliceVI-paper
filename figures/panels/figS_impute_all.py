@@ -1,10 +1,10 @@
 """Supplementary figure S_impute_all: the check of Figure 2a on every junction of every ATSE in the AB test cells, not
-only the seven known exons.
+only the seven positive-control exons.
 
     a  distribution of the per-junction Pearson r across cell groups for the junctions whose observed PSI varies across
-       cell groups (SD >= 0.05): SpliceVI filled, pseudobulk outline, dashed lines = medians. The seven exons of Figure
-       2a as labelled ticks along the top (Agrn y site open: its PSI does not vary, it is below the filter and not in
-       the histogram).
+       cell groups (SD >= 0.05): SpliceVI filled, pseudobulk outline, dashed lines = medians. The seven positive-control
+       exons (four are shown in Figure 2a) as labeled ticks along the top (Agrn y site dashed gray: its PSI does not
+       vary, it is below the filter and not in the histogram).
     b  median per-junction r by SD bin of the observed PSI (0.05 to 0.1, 0.1 to 0.2, above 0.2), SpliceVI against
        pseudobulk.
 
@@ -107,7 +107,7 @@ def _exon_ticks(cfg, fig, ax):
         ax.plot([lx + 0.02, x], [y, 1 + 1.0 * f], color=ink, lw=0.35, clip_on=False, transform=tr)
         ax.text(lx, y, EXON_LABEL[ev], ha="right", va="center", fontsize=sm, color=ink, transform=tr)
 
-    # The two Agrn sites, labelled over their ticks (y site open)
+    # The two Agrn sites, labeled over their ticks (y site dashed gray)
     for ev, open_ in (("Agrn z site", False), ("Agrn y site", True)):
         x, c = C.loc[ev, "r_imputed"], cfg["palette"]["gray"] if open_ else ink
         ax.plot([x, x], [1.0, 1 + 1.0 * f], **{**tick, "color": c, "ls": (0, (1.5, 1)) if open_ else "-"})

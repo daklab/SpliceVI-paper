@@ -100,7 +100,8 @@ def write_run_record(out_dir: str, arguments: dict, file_name: str = "run_info.j
     the code commits of this repository and of SpliceVI, and the installed versions of the main packages. Written when
     a job starts, and completed with the finish time and the outcome when the script exits. A record without a finish
     time belongs to a job that was killed (for example at its time limit). Extra keyword arguments are added as they
-    are. file_name names the file when several jobs write to one folder (array tasks). Returns the file's path."""
+    are. file_name names the file when several jobs write to one folder (for example one record per dataset or per
+    step). Returns the file's path."""
     splicevi = splicevi_location()
     record = dict(
         # the script and its arguments

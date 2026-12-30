@@ -25,8 +25,9 @@ Usage:
         --training_mdata <training nuclei .h5mu> --unseen_mdata <unseen nuclei .h5mu> \
         --junction_table <ds_calls_fdr0.05.tsv.gz> \
         --example_ds_dir <run> --leafcutter_comparison =<run> dmsample=<run> --out_dir <dir>
-    (cell types, the size cutoff, the candidate rules and the examples are in config/settings.yaml,
-    evaluation.easysci_figure4, and the cell-type mapping table in config/paths.yaml)
+    (the cell types are in config/settings.yaml, evaluation.splicevi_de_ds.cell_types.easysci, the size cutoff, the
+    candidate rules and the examples in evaluation.easysci_figure4, and the cell-type mapping table in
+    config/paths.yaml)
 """
 import argparse
 import os
@@ -48,7 +49,7 @@ DEFAULTS = setting("evaluation.easysci_figure4")
 CELL_TYPES = setting("evaluation.splicevi_de_ds.cell_types.easysci")
 FDR = setting("differential_testing.fdr")
 DELTA_PSI = setting("differential_testing.delta_psi")
-METACELLS_COLUMN = "units"   # training metacells per cell type in cell_type_groups.tsv (the paper's column name)
+METACELLS_COLUMN = "units"   # training metacells per cell type in cell_type_groups.tsv (the original column name)
 
 
 # ----------------------------------------------------------------------------------------------------------------------

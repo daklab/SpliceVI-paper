@@ -31,7 +31,7 @@
   - count_test_easysci
   - dsde_transfer_finetuned_decoders__decoder_and_posterior_mean
   command: python evaluate/easysci/count_test.py topk --out_dir {run}/evaluate/easysci/count_test --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_name transfer_finetuned_decoders/decoder_and_posterior_mean
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_name transfer_finetuned_decoders/decoder_and_posterior_mean
   cpus: 1
   memory_gb: 1
   time: 0:15:00
@@ -44,7 +44,7 @@
   - count_test_easysci
   - dsde_transfer_finetuned_decoders__decoder_and_posterior_mean
   command: python evaluate/easysci/count_test.py topk --out_dir {run}/evaluate/easysci/count_test --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --min_support 3 --out_name transfer_finetuned_decoders/decoder_and_posterior_mean_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --min_support 3 --out_name transfer_finetuned_decoders/decoder_and_posterior_mean_support3
   cpus: 1
   memory_gb: 1
   time: 0:15:00
@@ -57,7 +57,7 @@
   - count_test_easysci
   - dsde_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
   command: python evaluate/easysci/count_test.py topk --out_dir {run}/evaluate/easysci/count_test --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_name transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_name transfer_finetuned_decoders/zinb_mean_and_posterior_sample
   cpus: 1
   memory_gb: 1
   time: 0:15:00
@@ -70,7 +70,7 @@
   - count_test_easysci
   - dsde_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
   command: python evaluate/easysci/count_test.py topk --out_dir {run}/evaluate/easysci/count_test --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --min_support 3 --out_name transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --min_support 3 --out_name transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
   cpus: 1
   memory_gb: 1
   time: 0:15:00
@@ -86,7 +86,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/decoder_and_posterior_mean
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/decoder_and_posterior_mean
   cpus: 2
   memory_gb: 1
   time: 0:15:00
@@ -102,7 +102,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/decoder_and_posterior_mean_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/decoder_and_posterior_mean_support3
     --min_support 3 --junction_table
   cpus: 2
   memory_gb: 1
@@ -119,7 +119,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
   cpus: 2
   memory_gb: 1
   time: 0:15:00
@@ -135,7 +135,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
     --min_support 3 --junction_table
   cpus: 2
   memory_gb: 1
@@ -152,7 +152,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/joint_allen_easysci/decoder_and_posterior_mean
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/joint_allen_easysci/decoder_and_posterior_mean_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/joint_allen_easysci/decoder_and_posterior_mean_support3
     --min_support 3 --junction_table
   cpus: 2
   memory_gb: 1
@@ -169,7 +169,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/joint_allen_easysci/zinb_mean_and_posterior_sample
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/joint_allen_easysci/zinb_mean_and_posterior_sample_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/joint_allen_easysci/zinb_mean_and_posterior_sample_support3
     --min_support 3 --junction_table
   cpus: 2
   memory_gb: 1
@@ -186,7 +186,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/easysci_only/decoder_and_posterior_mean
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/easysci_only/decoder_and_posterior_mean_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/easysci_only/decoder_and_posterior_mean_support3
     --min_support 3 --junction_table
   cpus: 2
   memory_gb: 1
@@ -203,7 +203,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/easysci_only/zinb_mean_and_posterior_sample
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/easysci_only/zinb_mean_and_posterior_sample_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/easysci_only/zinb_mean_and_posterior_sample_support3
     --min_support 3 --junction_table
   cpus: 2
   memory_gb: 1
@@ -220,7 +220,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_encoders/decoder_and_posterior_mean
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_encoders/decoder_and_posterior_mean
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_encoders/decoder_and_posterior_mean
   cpus: 2
   memory_gb: 1
   time: 0:15:00
@@ -236,7 +236,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_encoders/zinb_mean_and_posterior_sample
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_encoders/zinb_mean_and_posterior_sample
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/transfer_finetuned_encoders/zinb_mean_and_posterior_sample
   cpus: 2
   memory_gb: 1
   time: 0:15:00
@@ -252,7 +252,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/easysci/count_test/transfer_finetuned_decoders/decoder_and_posterior_mean
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/decoder_and_posterior_mean
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/decoder_and_posterior_mean
   cpus: 2
   memory_gb: 1
   time: 0:15:00
@@ -268,7 +268,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/easysci/count_test/transfer_finetuned_decoders/decoder_and_posterior_mean_support3
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/decoder_and_posterior_mean_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/decoder_and_posterior_mean_support3
     --min_support 3
   cpus: 2
   memory_gb: 1
@@ -285,7 +285,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/easysci/count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
   cpus: 2
   memory_gb: 1
   time: 0:15:00
@@ -301,7 +301,7 @@
   - pseudobulk_easysci_unseen
   command: python evaluate/easysci/validate_ds_junctions.py --splicevi_dir {run}/evaluate/easysci/count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
     --pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --leafcutter_pairs_dir {run}/evaluate/easysci/pseudobulk_train
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/easysci/validation/ds/count_test/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3
     --min_support 3
   cpus: 2
   memory_gb: 1
@@ -372,8 +372,8 @@
   - pseudobulk_easysci_unseen
   - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
   command: python evaluate/easysci/figure4_tables.py --training_pairs {run}/evaluate/easysci/pseudobulk_train --training_pseudobulk
-    {run}/evaluate/easysci/pseudobulk_train_all --unseen_pairs {run}/evaluate/easysci/pseudobulk_valid --training_mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
-    --unseen_mdata {run}/data/easysci/easysci_v2_mdata_heldout20_1000_2026-10-24.h5mu --junction_table {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3/ds_calls_fdr0.05.tsv.gz
+    {run}/evaluate/easysci/pseudobulk_train_all --unseen_pairs {run}/evaluate/easysci/pseudobulk_valid --training_mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
+    --unseen_mdata {run}/data/easysci/easysci_unseen_nuclei_metacells.h5mu --junction_table {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3/ds_calls_fdr0.05.tsv.gz
     --example_ds_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample --leafcutter_comparison
     ={run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean dmsample={run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --out_dir {run}/evaluate/easysci/figure4_tables
@@ -390,7 +390,7 @@
   - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample
   - validate_ds_transfer_finetuned_encoders__decoder_and_posterior_mean
   - validate_ds_transfer_finetuned_encoders__zinb_mean_and_posterior_sample
-  command: python evaluate/easysci/transfer_by_pair_group.py --validation_dir {run}/evaluate/easysci/validation/ds --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  command: python evaluate/easysci/transfer_by_pair_group.py --validation_dir {run}/evaluate/easysci/validation/ds --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/easysci/transfer
   cpus: 1
   memory_gb: 8
@@ -405,7 +405,7 @@
   - build_easysci_training_nuclei
   - build_easysci_unseen_nuclei
   command: python evaluate/easysci/transfer_closer_to_easysci.py --model_dir {model:transfer_finetuned_decoders/1} --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --unseen_mdata {run}/data/easysci/easysci_v2_mdata_heldout20_1000_2026-10-24.h5mu
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --unseen_mdata {run}/data/easysci/easysci_unseen_nuclei_metacells.h5mu
     --allen_mdata {run}/data/allen/train_70_30_AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
     --out_dir {run}/evaluate/easysci/transfer
   cpus: 2
@@ -448,7 +448,7 @@
   - validate_ds_transfer_finetuned_encoders__decoder_and_posterior_mean
   - validate_ds_transfer_finetuned_encoders__zinb_mean_and_posterior_sample
   command: python evaluate/easysci/figure4_confirmed.py --validation_dir {run}/evaluate/easysci/validation/ds --figure4_dir {run}/evaluate/easysci/figure4_tables
-    --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/easysci/figure4_confirmed
   cpus: 2
   memory_gb: 8
@@ -461,7 +461,7 @@
   needs:
   - figure4_tables
   command: python evaluate/easysci/example_atse_diagrams.py --example_trace {run}/evaluate/easysci/figure4_tables/example_trace.tsv
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out {run}/evaluate/easysci/example_atse_diagrams/example_atse_diagrams.json
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out {run}/evaluate/easysci/example_atse_diagrams/example_atse_diagrams.json
   cpus: 1
   memory_gb: 8
   time: '1:00:00'
@@ -474,7 +474,7 @@
   - build_easysci_training_nuclei
   - validate_ds_transfer_finetuned_decoders__zinb_mean_and_posterior_sample_support3
   command: python evaluate/easysci/example_gene_candidates.py select --junction_table {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3/ds_calls_fdr0.05.tsv.gz
-    --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/example_gene_candidates.py structure --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/example_gene_candidates.py structure --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/example_gene_candidates.py atlas --allen_mdata {run}/data/allen/AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
     --leafletfa_table {paths.data.leafletfa_ab_catalog} --out_dir {run}/evaluate/easysci/slain1
   cpus: 1
@@ -498,12 +498,12 @@
     trace --candidates_dir {run}/evaluate/easysci/slain1 --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train
     --unseen_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --ds_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/example_atse_diagrams.py --example_trace {run}/evaluate/easysci/slain1/slain1_trace4.tsv
-    --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out {run}/evaluate/easysci/slain1/slain1_atse_diagram.json
+    --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out {run}/evaluate/easysci/slain1/slain1_atse_diagram.json
     && python evaluate/easysci/slain1_figure.py allen_groups --allen_mdata {run}/data/allen/AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
-    --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/slain1_figure.py expression --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/slain1_figure.py expression --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --allen_mdata {run}/data/allen/AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
     --ds_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample --de_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_expected
-    --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/slain1_figure.py specificity --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --out_dir {run}/evaluate/easysci/slain1 && python evaluate/easysci/slain1_figure.py specificity --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --allen_mdata {run}/data/allen/AB_ONLY_model_ready_combined_ge_splicing_aligned_filtered_minCells75_minJuncs500_2026-06-17.h5mu
     --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train
     --unseen_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid --out_dir {run}/evaluate/easysci/slain1
@@ -518,7 +518,7 @@
   needs:
   - build_easysci_training_nuclei
   - dsde_transfer_finetuned_decoders__zinb_expected
-  command: python evaluate/easysci/slain1_imputed.py easysci --model_dir {model:transfer_finetuned_decoders/1} --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  command: python evaluate/easysci/slain1_imputed.py easysci --model_dir {model:transfer_finetuned_decoders/1} --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --de_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_expected --out_dir {run}/evaluate/easysci/slain1
   cpus: 8
   memory_gb: 28
@@ -561,7 +561,7 @@
   command: python evaluate/easysci/related_cell_types.py --splicevi_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --junction_table {run}/evaluate/easysci/validation/ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample_support3/ds_calls_fdr0.05.tsv.gz
     --training_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_train --unseen_pseudobulk_dir {run}/evaluate/easysci/pseudobulk_valid
-    --figure4_dir {run}/evaluate/easysci/figure4_tables --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+    --figure4_dir {run}/evaluate/easysci/figure4_tables --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/easysci/related_cell_types
   cpus: 2
   memory_gb: 8

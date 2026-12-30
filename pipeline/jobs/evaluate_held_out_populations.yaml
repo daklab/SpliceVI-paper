@@ -23,7 +23,6 @@
   time: '1:00:00'
   environments:
   - python
-  threads: 8
   cpu: '{setting:evaluation.held_out_populations.cpu.score.{key}.{seed}}'
 - name: read_seeds
   step: evaluate
@@ -59,7 +58,6 @@
   time: '1:00:00'
   environments:
   - python
-  threads: 8
   cpu: '{setting:evaluation.held_out_populations.cpu.random_cell.{key}.{seed}}'
 - name: held_out_summaries
   step: evaluate

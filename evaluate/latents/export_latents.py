@@ -12,12 +12,12 @@ Models (--model_kind):
                read MuData files)
 
 tuVI and TRVI are applied to the cells and junctions of their own input files (--tuvi_inputs, written when they were
-trained), with the checkpoint in --checkpoint_dir. The paper's TRVI is the resumed run (<dataset>_trvi_resume). Their
+trained), with the checkpoint in --checkpoint_dir. The TRVI model used is the resumed run (<run>/train/trvi/<DS>). Their
 source code is read from config/paths.yaml (tools.tuvi_trvi_source). Cells outside their input files are NaN, and
 in_model marks the others.
 
 --inputs embeds only some of the inputs, and --n_planted_atses sets how many ATSEs the planted table must hold (both
-used by the Figure 1c inset test, whose shifted ATSEs are those inside tuVI / TRVI's input).
+used by the Figure 1c open-marker test, whose shifted ATSEs are those inside tuVI / TRVI's input).
 
 Output: --out (.npz) with cells, label (tissue | cell type), mouse, planted and one array per <latent space>__<input>.
 With counts, --out is a folder: <dataset>_TRAIN_counts.npz, <dataset>_TRAIN_cells.tsv, <dataset>_var.tsv,
@@ -26,9 +26,9 @@ With counts, --out is a folder: <dataset>_TRAIN_counts.npz, <dataset>_TRAIN_cell
 Usage:
     python evaluate/latents/export_latents.py --model_kind splicevi --model_dir <model> --dataset TMS \
         --test_mdata <test .h5mu> --train_mdata <train .h5mu> --content_only_mdata <content-only test .h5mu> \
-        --planted_atses <planted ATSEs .csv> --out <dir>/TMS_devp.npz
-    python evaluate/latents/export_latents.py --model_kind trvi --tuvi_inputs <run inputs>/TMS \
-        --checkpoint_dir <runs>/TMS_trvi_resume/models --dataset TMS ... --out <dir>/TMS_trvi.npz
+        --planted_atses <planted ATSEs .csv> --out <dir>/TMS_splicevi.npz
+    python evaluate/latents/export_latents.py --model_kind trvi --tuvi_inputs <run>/data/tuvi_trvi_inputs/TMS \
+        --checkpoint_dir <run>/train/trvi/TMS --dataset TMS ... --out <dir>/TMS_trvi.npz
     (the settings of the planted changes are in config/settings.yaml, evaluation.latents.export)
 """
 import argparse
@@ -164,7 +164,7 @@ def tuvi_trvi_input(reads, model_inputs: dict):
 
 
 def load_tuvi_trvi(kind: str, checkpoint_dir: str, model_inputs: dict):
-    """The trained network (the one checkpoint of the run), with the paper's settings (training.splicing_baselines)."""
+    """The trained network (the one checkpoint of the run), with the original settings (training.splicing_baselines)."""
     import torch
     tuvi_class, trvi_class, _ = import_tuvi_trvi()
 
@@ -174,7 +174,7 @@ def load_tuvi_trvi(kind: str, checkpoint_dir: str, model_inputs: dict):
         raise FileNotFoundError(f"{checkpoint_dir}: expected one checkpoint, found {len(checkpoints)}")
     log(TAG, f"checkpoint {checkpoints[0]}")
 
-    # The network with the paper's settings
+    # The network with the original settings
     groups = model_inputs["intron_groups"]
     if kind == "tuvi":
         tuvi = BASELINES["tuvi"]

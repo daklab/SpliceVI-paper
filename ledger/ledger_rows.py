@@ -130,7 +130,7 @@ def fdr() -> float:
 
 
 def fdr_label(level: float | None = None) -> str:
-    """How the evaluation tables label an FDR level (default the paper's): "FDR 0.05"."""
+    """How the evaluation tables label an FDR level (default: the FDR of the settings): "FDR 0.05"."""
     return f"FDR {fdr() if level is None else level:g}"
 
 
@@ -164,9 +164,9 @@ class Sources:
     """The tables of one run, found by their names in config/ledger_inputs.yaml.
 
     A name is a dotted key below "sources", e.g. "downsampled_allen.scores". A relative path is inside the run folder,
-    an absolute path (from an overlay that points at the files the paper was made from) is used as it is. A path may
-    hold placeholders such as {ds}, filled in from the keyword arguments of path() and table(), and may start from a
-    folder of config/paths.yaml, written as {paths[data][easysci]}.
+    an absolute path (from an overlay that points at the files of the original runs) is used as it is. A path may
+    hold placeholders such as {ds}, filled in from the keyword arguments of path() and table(), and may be a file of
+    config/paths.yaml, written as {paths[data][easysci_metacell_membership]}.
 
     Where files of the same source do not share one path pattern (an overlay pointing at files that were written to
     different folders), the entry may instead name a placeholder and give one path per value of it:

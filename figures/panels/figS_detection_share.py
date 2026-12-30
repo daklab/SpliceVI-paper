@@ -3,7 +3,8 @@ is destroyed.
 
 Detection share = cross-validated R² of a model's real-data embedding predicted from its embedding of the same cells
 with PSI resampled (ridge, GroupKFold(4) by animal, penalty chosen by inner grouped CV, all dimensions pooled). Rows =
-models in Figure 1d's order, TMS and AB side by side in each row in the dataset colors (`data:` tms_data / allen_data).
+models in Figure 1d's order with SpliceVI's raw-PSI variant after SpliceVI, TMS and AB side by side in each row in the
+dataset colors (`data:` tms_data / allen_data).
 Point = mean over replicates, bar = min-max over them (single fits: no bar).
 
 Inputs: inputs.figS_detection_share (replicates, summary). Panel functions draw only. make_figures.py saves panels and
@@ -17,7 +18,8 @@ from matplotlib.lines import Line2D
 
 from figures.style import axes_in, method_style, resolve_color
 
-# Model name in the tables -> `methods:` style key (row label), rows in Figure 1d's order
+# Model name in the tables -> `methods:` style key (row label), rows in Figure 1d's order with the raw-PSI variant
+# after SpliceVI
 MODELS = {"SpliceVI (i′)": "splicevi",
           "SpliceVI raw-ψ (std)": "splicevi_raw_psi",
           "tuVI": "tuvi",

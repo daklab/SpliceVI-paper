@@ -86,7 +86,7 @@ def main():
     np.save(f"{prefix}_entries_signature.npy", test["signature"])
     del model
 
-    # The quality-only predictor, after the shuffles the paper's run drew for the SpliceVI models
+    # The quality-only predictor, after the shuffles the original run drew for the SpliceVI models
     scores.skip_models(settings["paper_skipped_models"]["decode"])
     grid = []
     name, predicted = ridge_by_cv(scores, train, QUALITY_ONLY, train_quality.values, test_quality.values, settings,

@@ -5,7 +5,7 @@
    against the GENCODE vM19 exon boundaries.
 2. Prkg1's two alternative first exons in every EasySci cell type: training metacells, the read-pooled PSI and ATSE
    reads of the training and the unseen nuclei, and SpliceVI's PSI (mean and range over the pairs of the cell type).
-3. The pairs in which SpliceVI finds either Prkg1 junction DS (at the paper's FDR, and with read support).
+3. The pairs in which SpliceVI finds either Prkg1 junction DS (at the FDR level used, and with read support).
 
 Inputs: the SpliceVI DS run of Figure 4f, the pseudobulk of the training and the unseen nuclei, the cell-type groups of
 figure4_tables.py and the EasySci training-nuclei MuData. Outputs in --out_dir: atse_junctions.tsv,
@@ -31,7 +31,7 @@ from evaluate.easysci.figure4_tables import METACELLS_COLUMN
 
 TAG = "EXAMPLE ATSE LOOKUP"
 SETTINGS = setting("evaluation.easysci_figure4.lookup")
-OUTPUT_BY_PAIR = "prkg1_calls_by_pair.tsv"   # the paper's file name
+OUTPUT_BY_PAIR = "prkg1_calls_by_pair.tsv"   # the original file name
 
 
 def annotated_ends(gtf_path: str, genes) -> tuple:
@@ -129,11 +129,11 @@ def by_cell_type(arguments, junctions: dict, atse: str) -> pd.DataFrame:
 
 
 def ds_by_pair(ds_dir: str, junctions: dict) -> pd.DataFrame:
-    """Per pair and first exon: SpliceVI's dPSI and DS probability, and whether it is DS (at the paper's FDR, and with
-    read support)."""
+    """Per pair and first exon: SpliceVI's dPSI and DS probability, and whether it is DS (at the FDR level
+    used, and with read support)."""
     rows = []
     for pair in sorted(pair for pair in os.listdir(ds_dir) if "__vs__" in pair):   # pair folders only
-        # The pair's DS junctions at the paper's FDR, and read support
+        # The pair's DS junctions at the FDR level used, and read support
         ds = pd.read_csv(os.path.join(ds_dir, pair, "DS.csv.gz"))
         found = significant_at_fdr(ds.proba_ds, setting("differential_testing.fdr"))
         supported = (np.minimum(ds.n_obs_group1, ds.n_obs_group2)
@@ -163,8 +163,7 @@ def parse_arguments():
     parser.add_argument("--figure4_dir", required=True, help="outputs of figure4_tables.py (cell_type_groups.tsv)")
     parser.add_argument("--mdata", required=True, help="EasySci training nuclei (the junction table)")
     parser.add_argument("--out_dir", required=True)
-    parser.add_argument("--gtf", default=os.path.join(load_config()["paths"]["data"]["genome_annotation"], "genes",
-                                                      "genes.gtf"))
+    parser.add_argument("--gtf", default=load_config()["paths"]["data"]["genome_gtf"])
     return parser.parse_args()
 
 

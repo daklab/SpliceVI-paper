@@ -22,7 +22,7 @@ Every file's obs holds cell_type, tissue, mouse.id and data_partition.
 Hardware: the single-precision X (numpy's log1p) and the order of cell types with the same number of cells differ
 between CPUs with and without AVX-512 instructions. X differs by at most one unit in the last place (about 1e-6) and
 tied cell types are listed in another order in cell_types.tsv, while the counts, PSI, cells, genes and junctions are
-the same. The paper's TMS files were made on an Intel Xeon E5-2690 v4 (no AVX-512) and its AB files on an Intel Xeon
+the same. The original TMS files were made on an Intel Xeon E5-2690 v4 (no AVX-512) and its AB files on an Intel Xeon
 Gold 6226R (with AVX-512, config/settings.yaml data.tuvi_trvi_inputs.cpu_constraint). Each is reproduced exactly only
 on a CPU of the same kind (the AB files also on an AMD EPYC 9254).
 

@@ -11,7 +11,7 @@ load_config() returns one dictionary:
 
 An overlay file (a YAML file with the same layout, passed as `overlay` or in the environment variable
 SPLICEVI_PAPER_CONFIG_OVERLAY) is merged over everything last. It is used to point a step at files that exist outside
-a run, for example to check a step against the outputs the paper was made from.
+a run, for example to check a step against the outputs of the original runs.
 
 Scripts take their default values from the settings with setting("<dotted key>") (for example
 setting("evaluation.easysci_validation.min_reads")), so config/settings.yaml is the one place each value is set and a

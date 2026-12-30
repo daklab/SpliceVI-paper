@@ -11,7 +11,7 @@ A DS junction's ATSE is its LeafCutter cluster, and its gene is the ATSE's gene.
 | Step | Writes |
 |---|---|
 | `counts` | `call_counts_long.tsv.gz` (every DE gene and DS junction per pair), `call_counts.tsv` (per data set, depth and method), `sources.tsv` |
-| `extensions` | `call_overlaps.tsv` (gene and ATSE overlaps, DS genes named with the genome annotation), `call_counts_ext.tsv` (SpliceVI on the full-depth AB data, and DE with \|log2 fold change\| >= 1), `sources_ext.tsv` |
+| `extensions` | `significant_overlaps.tsv` (gene and ATSE overlaps, DS genes named with the genome annotation), `call_counts_ext.tsv` (SpliceVI on the full-depth AB data, and DE with \|log2 fold change\| >= 1), `sources_ext.tsv` |
 
 `sources*.tsv` give one md5 per group of input files, so a later run can be matched to the inputs it read.
 
@@ -20,7 +20,7 @@ A DS junction's ATSE is its LeafCutter cluster, and its gene is the ATSE's gene.
 - The downsampled AB data: the pair folders `evaluate/downsampled_allen/pairs_full/` and `pairs_thinned/`, and the downsampled and full-depth MuData (`data/downsampled_allen/mdata/thinned.h5mu`, `full.h5mu`, for the junction -> LeafCutter intron map).
 - EasySci: the pair folders of the training nuclei (`evaluate/easysci/pseudobulk_train/`), the count test's top-k tables (`evaluate/easysci/count_test/`) and the training metacells.
 - The SpliceVI DE / DS runs (`evaluate/splicevi_de_ds/`).
-- The genome annotation (`paths.data.genome_annotation`, for `extensions`).
+- The genome annotation (`paths.data.genome_gtf`, for `extensions`).
 
 The runs read are set in `config/settings.yaml` (`evaluation.significant_counts`): the SpliceVI runs as `<run>/<setting>` of `evaluate/splicevi_de_ds/`, and the count test's top-k tables as `<run>/<setting>_support3` of the count test's folder. The column `de_run` of `call_counts_ext.tsv` names the DE run read in the same way.
 
@@ -37,4 +37,4 @@ python evaluate/significant_counts/significant_counts.py extensions --splicevi_d
     --training_pseudobulk_dir <EasySci training nuclei pairs> --out_dir <out>
 ```
 
-Each step takes 2 CPUs, under 16 GB and a few minutes.
+The pipeline's jobs request 2 CPUs and 16 GB for each step. Each step took 1 to 4 minutes on the pipeline's runs.

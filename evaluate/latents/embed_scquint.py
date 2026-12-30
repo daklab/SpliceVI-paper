@@ -1,6 +1,6 @@
 """scQuint's latent spaces of the TEST inputs of Figure 1: the main test's inputs, and the planted-change inputs of the
-Figure 1c inset test (the shifted ATSEs inside tuVI / TRVI's input), with how much of each shifted ATSE scQuint's input
-keeps. Runs in the scQuint environment, on the CPU.
+Figure 1c open-marker test (the shifted ATSEs inside tuVI / TRVI's input), with how much of each shifted ATSE
+scQuint's input keeps. Runs in the scQuint environment, on the CPU.
 
 Why scQuint has its own script: scQuint needs an old software stack (Python 3.7, scvi 0.5.0, torch 1.6) that cannot
 be installed next to SpliceVI's, so it cannot be applied by export_latents.py, which embeds SpliceVI, scVI, tuVI and

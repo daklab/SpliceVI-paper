@@ -25,7 +25,7 @@ TAG = "COVERAGE TABLES"
 SETTINGS = setting("evaluation.splicing_coverage.tables")
 DATASETS = setting("evaluation.latents.datasets")          # file prefix -> dataset name in the tables
 MODEL = "model-implied (fitted φ)"
-MEASURED = "data-measured (§77 within-event ρ)"
+MEASURED = "data-measured (within-ATSE ρ)"
 ALL = "ALL observed (median)"
 
 
@@ -48,7 +48,7 @@ def read_inputs(coverage_dir: str, settings) -> dict:
         reads = model["n"].astype(np.float64)
 
         # The measured M_eff of each pair's read bin (1 for a single read)
-        measured_table = pd.read_csv(os.path.join(coverage_dir, f"{prefix}_TEST", "molecules_per_event.tsv"),
+        measured_table = pd.read_csv(os.path.join(coverage_dir, f"{prefix}_TEST", "molecules_per_atse.tsv"),
                                      sep="\t")
         measured = np.ones_like(reads)
         several = reads >= 2

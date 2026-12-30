@@ -79,7 +79,7 @@
     --cell_types Excitatory_neurons Inhibitory_neurons DG_neurons CA_SUB_neurons Astrocytes Oligodendrocytes Microglia Endothelial_cells
     Pericytes VLMC --norm_expression_function zinb_posterior_mean --norm_splicing_function dm_posterior_sample
   cpus: 8
-  memory_gb: 34                # 26 GB ran out of memory in the 2026-12-01 run (the thinned runs peak at 23-28 GB)
+  memory_gb: 34                # 26 GB ran out of memory (the thinned runs peak at 23-28 GB)
   time: '4:00:00'
   cpu: '{setting:evaluation.splicevi_de_ds.runs.downsampled_allen_psi_prior.cpu.zinb_mean_and_posterior_sample}'
   environments:
@@ -108,7 +108,7 @@
     Pericytes VLMC --norm_expression_function zinb_posterior_mean --norm_splicing_function dm_posterior_sample
   cpus: 8
   memory_gb: 46
-  time: '18:00:00'
+  time: '30:00:00'              # 16 h 52 min on one v3 node, over 18 h on another
   cpu: '{setting:evaluation.splicevi_de_ds.runs.downsampled_allen_full_depth.cpu.zinb_mean_and_posterior_sample}'
   environments:
   - python_gpu
@@ -131,7 +131,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:transfer_finetuned_decoders/1} --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/decoder_and_posterior_mean
     --cell_types Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
     Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function decoder --norm_splicing_function
     dm_posterior_mean
@@ -146,7 +146,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:transfer_finetuned_decoders/1} --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_mean_and_posterior_sample
     --cell_types Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
     Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function zinb_posterior_mean
     --norm_splicing_function dm_posterior_sample
@@ -161,7 +161,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:transfer_finetuned_decoders/1} --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_posterior_sample
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_posterior_sample
     --cell_types Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
     Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function zinb_posterior_sample
     --skip_ds
@@ -176,7 +176,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:transfer_finetuned_decoders/1} --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_expected
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_decoders/zinb_expected
     --cell_types Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
     Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function zinb_expected
     --skip_ds
@@ -191,7 +191,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:transfer_finetuned_encoders/1}/model --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_encoders/decoder_and_posterior_mean
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_encoders/decoder_and_posterior_mean
     --cell_types Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
     Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function decoder --norm_splicing_function
     dm_posterior_mean
@@ -206,7 +206,7 @@
   needs:
   - build_easysci_training_nuclei
   command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:transfer_finetuned_encoders/1}/model --mdata
-    {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_encoders/zinb_mean_and_posterior_sample
+    {run}/data/easysci/easysci_training_nuclei_metacells.h5mu --out_dir {run}/evaluate/splicevi_de_ds/transfer_finetuned_encoders/zinb_mean_and_posterior_sample
     --cell_types Cortical_projection_neurons Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons
     Microglia Endothelial_cells Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function zinb_posterior_mean
     --norm_splicing_function dm_posterior_sample
@@ -220,7 +220,7 @@
   step: evaluate
   needs:
   - build_easysci_training_nuclei
-  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:joint_allen_easysci/1} --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:joint_allen_easysci/1} --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/splicevi_de_ds/joint_allen_easysci/decoder_and_posterior_mean --cell_types Cortical_projection_neurons
     Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons Microglia Endothelial_cells
     Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function decoder --norm_splicing_function dm_posterior_mean
@@ -235,7 +235,7 @@
   step: evaluate
   needs:
   - build_easysci_training_nuclei
-  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:joint_allen_easysci/1} --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:joint_allen_easysci/1} --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/splicevi_de_ds/joint_allen_easysci/zinb_mean_and_posterior_sample --cell_types Cortical_projection_neurons
     Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons Microglia Endothelial_cells
     Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function zinb_posterior_mean --norm_splicing_function
@@ -250,7 +250,7 @@
   step: evaluate
   needs:
   - build_easysci_training_nuclei
-  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:easysci_only/1} --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:easysci_only/1} --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/splicevi_de_ds/easysci_only/decoder_and_posterior_mean --cell_types Cortical_projection_neurons
     Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons Microglia Endothelial_cells
     Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function decoder --norm_splicing_function dm_posterior_mean
@@ -264,7 +264,7 @@
   step: evaluate
   needs:
   - build_easysci_training_nuclei
-  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:easysci_only/1} --mdata {run}/data/easysci/easysci_v2_mdata_in80_1000_2026-10-24.h5mu
+  command: python evaluate/splicevi_de_ds/run_cell_type_pairs.py --model_dir {model:easysci_only/1} --mdata {run}/data/easysci/easysci_training_nuclei_metacells.h5mu
     --out_dir {run}/evaluate/splicevi_de_ds/easysci_only/zinb_mean_and_posterior_sample --cell_types Cortical_projection_neurons
     Interneurons Oligodendrocytes Astrocytes Cerebellum_granule_neurons Interbrain_and_midbrain_neurons Microglia Endothelial_cells
     Dentate_gyrus_neurons Purkinje_neurons Bergmann_glia --norm_expression_function zinb_posterior_mean --norm_splicing_function

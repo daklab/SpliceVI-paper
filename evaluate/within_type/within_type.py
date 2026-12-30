@@ -224,8 +224,8 @@ class WithinTypeScores:
     shuffles in the order the predictors are scored."""
 
     def __init__(self, label: str, test: dict, settings, shuffle_levels: int = 1):
-        """Rows of the atlas labelled label, on the TEST entries test. Draws the mouse resamples first. Each shuffle
-        draws shuffle_levels random vectors and uses the first, as the paper's runs drew one per cell-group level."""
+        """Rows of the atlas labeled label, on the TEST entries test. Draws the mouse resamples first. Each shuffle
+        draws shuffle_levels random vectors and uses the first, as the original runs drew one per cell-group level."""
         self.label, self.test, self.settings = label, test, settings
         self.shuffle_levels = shuffle_levels
         bootstrap = settings["bootstrap"]
@@ -234,7 +234,7 @@ class WithinTypeScores:
         self.rows, self.sums = [], {}
 
     def skip_models(self, n_models: int) -> None:
-        """Draws and discards the shuffles of n_models predictors scored as is and partial on quality, as the paper's
+        """Draws and discards the shuffles of n_models predictors scored as is and partial on quality, as the original
         runs scored a model these scripts do not."""
         for _ in range(2 * n_models * self.shuffle_levels):
             self.rng.random(len(self.test["group"]))

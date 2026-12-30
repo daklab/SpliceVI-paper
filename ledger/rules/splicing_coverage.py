@@ -10,10 +10,11 @@ from ledger.ledger_rows import Number, count, decimal, one_row, rounded_count
 ATLASES = {"TMS": "TMS", "Allen": "Allen"}        # dataset name in the tables -> the macros' atlas name
 LABELS = {"TMS": "TMS", "Allen": "AB"}            # dataset name in the tables -> the atlas name in the text
 
-# Column names of the observed-ATSE tables (the paper's names): a nucleus's metacell, and the size of each level
+# Column names of the observed-ATSE tables (the original names): a nucleus's metacell, and the size of each level
 METACELL, SIZE = "unit", "units"
 
-# The two estimates of M_eff (macro part, estimate label in the table, how rho is obtained)
+# The two estimates of M_eff (macro part, estimate label in the table, how rho is obtained). Rows are found by the
+# label's first word (model-implied, data-measured), as the figure finds them
 ESTIMATES = [("Model", MODEL, "rho = 1 / (1 + phi) from SpliceVI's fitted concentration phi of the ATSE (replicate 1)"),
              ("Data", MEASURED, "rho fitted per read bin from the reads themselves, against the leave-one-cell-out PSI "
                                 "of the cell's tissue-cell type")]
@@ -60,7 +61,8 @@ def effective_count_numbers(sources) -> list:
     found = []
     for dataset, name in ATLASES.items():
         for part, estimate, how in ESTIMATES:
-            value = float(one_row(table, dataset=dataset, estimate=estimate, bin=ALL).meff_median)
+            rows = table[table.estimate.str.startswith(estimate.split(" ")[0])]
+            value = float(one_row(rows, dataset=dataset, bin=ALL).meff_median)
             found.append(Number(f"MeffEvent{part}{name}", value, decimal(value, 2), "molecules",
                                 f"{LABELS[dataset]} TEST cells: the median over every observed (cell, ATSE) of the "
                                 "effective count M_eff = n / (1 + (n - 1) rho) of its n reads, with " + how,

@@ -14,7 +14,7 @@ the decoder's read-weighted mean and the raw read-pooled PSI of half A are compa
 (r across groups after centering, sign agreement over group pairs, and mean absolute error).
 
 Inputs: a saved SpliceVI model and the AB TRAIN and TEST MuData. Outputs in out_dir, for replicate <rep>:
-    s111_percell_rep<rep>.tsv            the per-cell measures
+    switch_percell_rep<rep>.tsv            the per-cell measures
     s111_subclass_rep<rep>.tsv           the across-group measures per split (Figure 2a)
     s111_subclass_values_rep<rep>.tsv    the group values per split: decoder (dec), raw half A (raw), half B (truth)
     s111_cells_rep<rep>.npz              per cell: decoded PSI, reads, predictors, group, animal and joint latent
@@ -268,7 +268,7 @@ def write_outputs(out_dir: str, data: dict, atses: pd.DataFrame, latent, rows: d
     """The per-cell file and the three tables of one replicate."""
     replicate, mdata = data["replicate"], data["mdata"]
 
-    # The per-cell file (the paper's array names)
+    # The per-cell file (the original array names)
     np.savez_compressed(
         f"{out_dir}/s111_cells_rep{replicate}.npz",
         DEC=data["decoded"].astype(np.float32),
@@ -289,7 +289,7 @@ def write_outputs(out_dir: str, data: dict, atses: pd.DataFrame, latent, rows: d
     # The three tables, and a short summary in the log
     pd.DataFrame(rows["values"]).to_csv(f"{out_dir}/s111_subclass_values_rep{replicate}.tsv", sep="\t", index=False)
     per_cell, across = pd.DataFrame(rows["per_cell"]), pd.DataFrame(rows["across"])
-    per_cell.to_csv(f"{out_dir}/s111_percell_rep{replicate}.tsv", sep="\t", index=False)
+    per_cell.to_csv(f"{out_dir}/switch_percell_rep{replicate}.tsv", sep="\t", index=False)
     across.to_csv(f"{out_dir}/s111_subclass_rep{replicate}.tsv", sep="\t", index=False)
     log(TAG, "MAE per cell:\n" + per_cell[per_cell.size_bin == "all"].pivot_table(
         index=["set", "event"], columns="predictor", values="mae").round(3).to_string())

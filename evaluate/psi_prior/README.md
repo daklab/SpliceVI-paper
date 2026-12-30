@@ -40,7 +40,7 @@ All in one folder (`--out_dir`). The file names are the ones the figure reads.
 | `null_summary.tsv`, `reading.tsv`, `shrinkage/summary_<setting>.tsv` | `summarize.py` |
 | `figure/a_null_calls.tsv`, `figure/a_positive_control.tsv`, `figure/c_shrinkage.tsv` | `figure_tables.py` |
 
-The `shrinkage/` folder and `c_shrinkage.tsv` keep the paper's names, which the figure code reads.
+The `shrinkage/` folder and `c_shrinkage.tsv` keep the original names, which the figure code reads.
 
 ## Usage
 
@@ -67,13 +67,13 @@ python evaluate/psi_prior/figure_tables.py --out_dir <out>
 
 ## CPU type and resources
 
-The settings are in `config/settings.yaml` (`evaluation.psi_prior`), with the CPU types of the paper's jobs (`evaluation.psi_prior.cpu`).
+The settings are in `config/settings.yaml` (`evaluation.psi_prior`), with the CPU types of the original jobs (`evaluation.psi_prior.cpu`).
 
-The paper's jobs had 8 CPUs each:
-- `null_splits.py`: 1.5 to 10 hours per job (most 2 to 4), 36 GB (AB) to 64 GB
-- `positive_control.py`: 25 to 50 minutes
-- `between_type_differences.py`: 10 to 20 minutes, peak 43 GB (request 60 GB)
+The pipeline's jobs (`pipeline/jobs/evaluate_psi_prior.yaml`) request 8 CPUs each, as the original jobs had; memory and times below are the job file's requests and the times measured on its runs:
+- `null_splits.py`: 35 GB (TMS), 38 GB (AB) or 40 GB (downsampled AB) (peak 35 GB), 1.5 to 10 hours per job (most 2 to 4)
+- `positive_control.py`: 35 to 42 GB (peak 31 GB), 25 to 95 minutes
+- `between_type_differences.py`: 32 GB (TMS), 41 GB (AB) or 52 GB (downsampled AB) (peak 39 GB), 10 to 30 minutes
 
-`summarize.py between_type_differences` takes 4 CPUs, 3 GB and 20 to 60 minutes per setting. The other summaries take under a minute.
+`summarize.py between_type_differences` takes 4 CPUs, 2 to 3 GB and 1.3 to 2.3 hours per setting (over 3 hours on the oldest nodes). The other summaries take 1 CPU, 8 GB and under a minute.
 
-The DS tests sample from the model with PyTorch's global random generator, which these scripts do not seed. It starts from the same state in every new process, so each job is repeatable as long as it runs as its own process.
+The DS tests sample from the model. The original runs did not seed them, and the positive control's counts change from run to run by a few percent: for TMS microglia vs B cells at delta 0.1 and FDR 0.05, the current figure panel shows 290 DS junctions and two later runs of the same code 295 and 301. `positive_control.py` therefore sets a seed before each test (`evaluation.psi_prior.positive_control.seed`), so a rerun repeats exactly, but the current figure panel, which came from the unseeded run, cannot be reproduced exactly. The null test finds no DS junctions in any run, and its tables and the ledger numbers of this step were identical in every rerun.
